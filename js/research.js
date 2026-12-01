@@ -160,5 +160,6 @@ window.CP = window.CP || {};
     if (e.altKey && e.shiftKey && e.code === 'KeyF') { e.preventDefault(); R.togglePanel(); }
   });
 
-  window.addEventListener('DOMContentLoaded', () => R.buildPanel());
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => R.buildPanel());
+  else R.buildPanel();
 })(window.CP);
