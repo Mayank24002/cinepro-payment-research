@@ -188,6 +188,7 @@ h1:focus { outline: none; }
 .due-row--btn { background: none; border: 0; padding: 0; color: inherit; text-align: left; }
 .due-row__amt { display: inline-flex; align-items: center; gap: 8px; font-size: 12.8px; }
 .due-row:not(.due-row--btn) .due-row__amt, .card--due .due-row__amt { font-weight: 700; }
+.saved-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; background: #131315; color: #80c6ff; font-size: 12.8px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); }
 .due-sub { margin-top: 2px; font-size: 12.8px; color: var(--text-mid); }
 .due-detail { margin-top: 16px; }
 .due-save { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -237,7 +238,9 @@ h1:focus { outline: none; }
 .student { margin: 20px 0 8px; text-align: center; font-weight: 700; }
 .student .link-btn { font-size: inherit; }
 
-.sticky-bar { position: sticky; bottom: 0; z-index: 5; margin-top: 8px; padding: 32px var(--margin) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.88) 38%); }
+/* Fixed to the viewport bottom for the whole scroll; .has-bar reserves room so the footer stays reachable */
+.sticky-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 32px var(--margin) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.88) 38%); }
+.page.has-bar { padding-bottom: var(--bar-h, 160px); }
 .sticky-bar--solid { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(6, 10, 22, 0.94) 32%); }
 .sticky-bar__inner { max-width: var(--col); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; text-align: center; }
 .sticky-bar .fine { text-align: center; }

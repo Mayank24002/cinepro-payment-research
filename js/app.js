@@ -110,8 +110,16 @@
     const plan = currentPlan();
     const planPrice = cycPrice(plan.monthly);
     const addonPrice = S.addon ? cycPrice(CP.ADDON.monthly) : 0;
-    return { plan, planPrice, addonPrice, due: Math.round((planPrice + addonPrice) * 100) / 100 };
+    const due = Math.round((planPrice + addonPrice) * 100) / 100;
+    // Yearly saving = 12 months at the monthly price minus the yearly price actually charged
+    const monthlyTotal = plan.monthly + (S.addon ? CP.ADDON.monthly : 0);
+    const saved = isYearly() ? Math.max(0, Math.round((monthlyTotal * 12 - due) * 100) / 100) : 0;
+    return { plan, planPrice, addonPrice, due, saved };
   }
+  const savedTag = () => {
+    const c = calc();
+    return isYearly() && c.saved > 0 ? `<span class="saved-tag">Saved ${money(c.saved)}</span>` : '';
+  };
   const dueLabel = () => currentPlan().short + (S.addon ? ' + ' + CP.ADDON.name : '');
   const renewal = () => {
     const c = calc();
@@ -394,10 +402,10 @@
       <p class="due-save__note">By paying for 12 months upfront today.</p>
       <hr class="rule">
       ${opts.collapsible
-        ? `<button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${open}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${money(c.due)} ${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span></button>
+        ? `<button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${open}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span></button>
            <p class="due-sub">${esc(dueLabel())}</p>
            ${open ? `<div class="due-detail">${planRows(true)}<hr class="rule"><div class="sum-row sum-row--total"><span>Total</span><b>${money(c.due)}</b></div></div>` : ''}`
-        : `<div class="due-row"><span>Due Today</span><span class="due-row__amt">${money(c.due)}</span></div>
+        : `<div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
            <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>`}
     </section>`;
   }
@@ -468,7 +476,7 @@
         <section class="card card--summary" aria-label="Order summary">
           ${planRows(true)}
           <hr class="rule">
-          <div class="due-row"><span>Due Today</span><span class="due-row__amt">${money(c.due)}</span></div>
+          <div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
           <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
@@ -494,7 +502,7 @@
         ${titleBlock('Choose How to Pay', 'You can change your payment method any time.')}
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
         <section class="card card--due card--due-compact" aria-label="Order summary">
-          <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
+          <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
           <p class="due-sub">${esc(dueLabel())}</p>
           ${dueOpen ? `<div class="due-detail">${planRows(true)}</div>` : ''}
         </section>
@@ -705,12 +713,28 @@
     if (replace) location.replace(target); else location.hash = target;
   }
 
+  // The action bar is fixed to the bottom of the viewport for the whole scroll.
+  // Reserve its height at the end of the page so the footer is never hidden behind it.
+  let barObserver = null;
+  function syncStickyBar() {
+    if (barObserver) { barObserver.disconnect(); barObserver = null; }
+    const bar = appEl.querySelector('.sticky-bar');
+    const page = appEl.querySelector('.page');
+    if (!page) return;
+    page.classList.toggle('has-bar', !!bar);
+    if (!bar) return;
+    const set = () => page.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    set();
+    if (window.ResizeObserver) { barObserver = new ResizeObserver(set); barObserver.observe(bar); }
+  }
+
   function draw(routeChange) {
     const render = SCREENS[current.screen];
     if (!render) return;
     const y = window.scrollY;
     const activeKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
     appEl.innerHTML = render();
+    syncStickyBar();
     document.body.dataset.screen = current.screen;
     document.body.dataset.flow = current.flow || '';
     document.title = `${CP.SCREEN_LABELS[current.screen] || 'CinePro'} · CinePro`;
