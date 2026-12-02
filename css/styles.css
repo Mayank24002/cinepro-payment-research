@@ -74,8 +74,9 @@ h1:focus { outline: none; }
 
 /* ------------------------------------------------------------------ layout */
 .page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; position: relative; }
-.page--enter { animation: enter 0.28s ease both; }
-@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Opacity only: a transform on .page would turn it into the containing block of the fixed action bar */
+.page--enter { animation: enter 0.28s ease backwards; }
+@keyframes enter { from { opacity: 0; } to { opacity: 1; } }
 
 .site-header {
   position: relative;
