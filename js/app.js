@@ -85,7 +85,11 @@
     return s;
   }
   let S = (function () {
-    try { return JSON.parse(sessionStorage.getItem(KEY)) || freshState(); } catch (e) { return freshState(); }
+    // Merge over defaults so a session saved by an older version never leaves a field undefined
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY));
+      return saved ? Object.assign(freshState(), saved) : freshState();
+    } catch (e) { return freshState(); }
   })();
   // Never persist passwords or card details, even in sessionStorage.
   const save = () => {
@@ -202,14 +206,20 @@
   const cardFields = (cvvLabel) => `
     ${field({ bind: 'card.name', label: 'Name on Card', autocomplete: 'cc-name' })}
     ${field({ bind: 'card.number', label: 'Card Number', autocomplete: 'cc-number', inputmode: 'numeric', fmt: 'card', maxlength: 23 })}
-    ${field({ bind: 'card.exp', label: 'Expiration Date', placeholder: 'MM/YY', autocomplete: 'cc-exp', inputmode: 'numeric', fmt: 'exp', maxlength: 5 })}
-    ${field({ bind: 'card.cvv', label: cvvLabel || 'CVV', autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
-    ${field({ bind: 'card.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
-    ${stateSelect('card.state', 'State')}`;
+    <div class="field-pair">
+      ${field({ bind: 'card.exp', label: 'Expiration Date', placeholder: 'MM/YY', autocomplete: 'cc-exp', inputmode: 'numeric', fmt: 'exp', maxlength: 5 })}
+      ${field({ bind: 'card.cvv', label: cvvLabel || 'CVV', autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
+    </div>
+    <div class="field-pair">
+      ${field({ bind: 'card.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
+      ${stateSelect('card.state', 'State')}
+    </div>`;
 
   const walletFields = () => `
-    ${field({ bind: 'wallet.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
-    ${stateSelect('wallet.state', 'State')}`;
+    <div class="field-pair">
+      ${field({ bind: 'wallet.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
+      ${stateSelect('wallet.state', 'State')}
+    </div>`;
 
   const switchEl = (id, label, checked, action) =>
     `<button type="button" class="switch" role="switch" id="${id}" aria-checked="${checked}" data-action="${action}" data-label="${label}" data-key="${action}"><span class="switch__knob"></span></button>`;
@@ -234,18 +244,23 @@
   /* ---- menu (the research entry point from Figma "01MAIN") ---- */
   SCREENS.menu = () => `
     <div class="page page--menu">
-      <header class="site-header"><span class="logo-btn logo-btn--small">${IMG.logo}</span></header>
       <main class="main main--menu">
-        <div class="tap-icon">${icon('tap')}</div>
-        <h1 class="menu-title" tabindex="-1">How to Navigate</h1>
-        <ul class="menu-list">
-          <li>Using your finger tips you can tap to interact with active areas</li>
-          <li>Tap on the CinePro logo to access this menu from anywhere in the flow</li>
-        </ul>
+        <span class="research-logo" role="img" aria-label="CinePro"><img src="assets/menu/research-logo.png" alt=""></span>
+        <div class="menu-intro">
+          <img class="tap-icon" src="assets/menu/tap.svg" alt="" width="40" height="48">
+          <h1 class="menu-title" tabindex="-1">How to use this prototype</h1>
+          <div class="menu-copy">
+            <ul class="menu-list">
+              <li><b>Lost or stuck?</b> Tap the CinePro logo at any point to come back to this menu.</li>
+              <li>Creating an account: You don’t need a real email. Any made-up address works, like <b>test@example.com.</b></li>
+              <li><b>Payment:</b> You don’t need a real card. Enter any numbers, like <b>4242 4242 4242 4242</b>.</li>
+            </ul>
+            <p class="menu-note"><span aria-hidden="true">🔒</span> This is a prototype, so nothing you enter is saved.</p>
+          </div>
+        </div>
         <div class="menu-buttons">
           ${Object.values(CP.FLOWS).map((f) => `<button type="button" class="menu-btn" data-action="start-flow" data-flow="${f.id}" data-label="${f.label}">${f.label}</button>`).join('')}
         </div>
-        <p class="menu-hint">Facilitators: press Alt+Shift+F for the research panel. Participant links: <code>?flow=a</code>, <code>?flow=b</code>, <code>?flow=c</code></p>
       </main>
     </div>`;
 
@@ -275,7 +290,7 @@
         <p class="legal legal--home">By signing up for this bundle, Cinepro will share your email address &amp; subscription details with Reel+ for eligibility, marketing, and other purposes. For more info about your choices, see the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Center">Privacy Center</button></p>
         <section class="rails" aria-label="Featured">
           <h2 class="rails__lead">Iconic series, hit movies, fresh originals, family favorites, breaking news, and live sports and news.</h2>
-          ${CP.RAILS.map((r) => `<div class="rail"><h3>${esc(r.label)}</h3><div class="rail__row">${r.items.map((i) => `<div class="tile"><div class="tile__img"></div><span>${esc(i)}</span></div>`).join('')}</div></div>`).join('')}
+          <div class="rails__rows">${CP.RAILS.map((r) => `<div class="rail"><h3>${esc(r.label)}</h3><div class="rail__row">${r.items.map((i) => `<div class="tile"><div class="tile__img"></div><span>${esc(i)}</span></div>`).join('')}</div></div>`).join('')}</div>
         </section>
       </main>
       ${footer()}
@@ -375,7 +390,7 @@
 
   /* ---- create account ---- */
   SCREENS.create = () => `
-    <div class="page page--form">
+    <div class="page page--form page--create">
       ${header('signin')}
       <main class="main">
         ${titleBlock('Create Account', 'You’ll use your email to sign in to Cinepro.')}
@@ -454,17 +469,10 @@
         <span><b>${label}</b><br><span class="bill-card__price">${money(price)} /${per}</span></span>
       </button>`;
     };
-    const card = `${brandRow(BRANDS4)}<div class="acc__form">${cardFields('Security Code (CVV)')}</div>
+    const card = `${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>
       <p class="legal legal--pay">${legalShort()}</p>
-      <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>`;
-    const apple = `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p>
-      <div class="acc__form">${walletFields()}</div>
-      <p class="legal legal--pay">${legalLong()}</p>
-      <button type="button" class="btn btn--block btn--pay" data-action="pay-wallet" data-method="apple" data-label="Pay Now (Apple Pay)">Pay Now ${IMG.apple}</button>`;
-    const paypal = `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p>
-      <div class="acc__form">${walletFields()}</div>
-      <p class="legal legal--pay">${legalLong()}</p>
-      <button type="button" class="btn btn--block btn--pay" data-action="pay-wallet" data-method="paypal" data-label="Pay Now (PayPal)">Pay Now ${IMG.paypal}</button>`;
+      <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
+      <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
     return `<div class="page page--pay">
       ${header()}
       <main class="main">
@@ -480,11 +488,13 @@
           <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
-        <p class="secure">Secure Checkout ${IMG.shield}</p>
+        <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
+        <section class="card card--wallets" aria-label="Quick pay">
+          <button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
+          <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>
+        </section>
         <div class="acc-list">
           ${accordion('card', 'Credit or Debit Card', 'badge-card', card)}
-          ${accordion('apple', 'Apple Pay', 'badge-applepay', apple)}
-          ${accordion('paypal', 'PayPal', 'badge-paypal', paypal)}
         </div>
       </main>
       ${footer()}
@@ -552,8 +562,10 @@
           ${inner}
           ${yearlyCard({ collapsible: true })}
           <p class="legal legal--pay">${opts.legal}</p>
-          ${opts.button}
-          <button type="button" class="btn btn--quiet btn--block" data-action="go-back" data-label="Go Back">Go Back</button>
+          <div class="btn-row">
+            ${opts.button}
+            <button type="button" class="btn btn--quiet btn--block" data-action="go-back" data-label="Go Back">Go Back</button>
+          </div>
           ${opts.encrypted ? `<p class="encrypted">${icon('lock')} Your payment is encrypted.</p>` : ''}
         </section>
       </main>

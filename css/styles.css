@@ -50,10 +50,9 @@ body::before {
     linear-gradient(180deg, rgba(59, 97, 193, 0.3) 7.8%, rgba(39, 70, 131, 0.3) 26%, rgba(12, 52, 122, 0.3) 50.8%, rgba(26, 41, 76, 0.3) 82.9%),
     #000;
 }
+/* Start screen wash from Figma: radial gradient anchored bottom-right, radius = distance to the far corner */
 body[data-screen="menu"]::before {
-  background:
-    radial-gradient(90% 60% at 100% 100%, rgba(112, 40, 130, 0.75), rgba(112, 40, 130, 0) 70%),
-    linear-gradient(160deg, #101a1e 0%, #14181f 55%, #1a1626 100%);
+  background: radial-gradient(circle farthest-corner at 100% 100%, #542263 0%, #311e40 36%, #1f1b2f 54%, #0d191e 72%, #0d131a 95%);
 }
 
 img { max-width: 100%; }
@@ -120,7 +119,7 @@ h1:focus { outline: none; }
 .btn--quiet { background: var(--btn-quiet); color: #fff; }
 .btn--block { margin-top: 12px; }
 .btn--pay .pay-logo { height: 16px; width: auto; }
-.btn--apple { background: #fff; color: #000; }
+.btn--apple { background: #ddd; color: #000; }
 .btn--paypal { background: #ffc439; }
 .btn--apple .pay-logo, .btn--paypal .pay-logo { height: 20px; width: auto; }
 .btn--card { justify-content: center; }
@@ -309,18 +308,20 @@ h1:focus { outline: none; }
 .tile { flex: 0 0 150px; font-size: 11px; color: var(--text-mid); }
 .tile__img { aspect-ratio: 16 / 9; border-radius: 4px; margin-bottom: 4px; background: url("../assets/img/thumb.jpg") center / cover; }
 
-.main--menu { max-width: 440px; padding-top: 48px; }
-.tap-icon { width: 40px; height: 40px; font-size: 40px; margin-bottom: 36px; }
-.tap-icon .ic { stroke-width: 1.6; }
-.menu-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-.menu-list { list-style: none; color: var(--text-low); font-size: 16px; line-height: 1.7; }
-.menu-list li { position: relative; padding-left: 26px; }
-.menu-list li::before { content: "•"; position: absolute; left: 8px; }
-.menu-buttons { display: grid; gap: 22px; margin-top: 56px; }
-.menu-btn { min-height: 48px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; font-weight: 700; transition: background 0.15s; }
+/* Start screen: "How to use this prototype" */
+.main--menu { max-width: 440px; padding-top: 30px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 43px; font-size: 16px; }
+.research-logo { position: relative; display: block; width: 76px; height: 14px; overflow: hidden; flex: none; }
+.research-logo img { position: absolute; display: block; max-width: none; width: 107.94%; height: 148.96%; left: 1%; top: -16.1%; }
+.menu-intro { display: flex; flex-direction: column; gap: 16px; }
+.tap-icon { display: block; width: 40px; height: auto; }
+.menu-title { font-size: 18px; line-height: 30px; font-weight: 600; }
+.menu-copy { color: #bfc5cd; font-size: 16px; line-height: 30px; }
+.menu-copy b { font-weight: 700; }
+.menu-list { padding-left: 24px; list-style: disc; }
+.menu-note { margin-top: 30px; }
+.menu-buttons { display: grid; gap: 23px; }
+.menu-btn { min-height: 40px; padding: 8px 41px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 16px; font-weight: 600; line-height: 24px; transition: background 0.15s; }
 .menu-btn:hover { background: rgba(255, 255, 255, 0.2); }
-.menu-hint { margin-top: 40px; font-size: 11px; color: var(--text-low); line-height: 1.5; }
-.menu-hint code { padding: 1px 4px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; font-size: 11px; }
 .menu-lead { margin-top: 4px; font-size: 16px; color: var(--text-mid); }
 .main--done { padding-top: 120px; }
 
@@ -426,16 +427,108 @@ h1:focus { outline: none; }
   .paypal__body { padding-top: 40px; }
 }
 
+/* Paired fields (expiry + CVV, ZIP + state) share a row once there is room */
+@media (min-width: 560px) {
+  .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
+}
+
 @media (min-width: 640px) and (max-width: 899px) {
   .plan-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .plan-card { padding: 32px 16px 20px; }
   .plan-card__name { font-size: 18px; }
 }
 
+/* ------------------------------------------------------------------ desktop (Figma BP-06, 1680 wide)
+   Header/footer sit on a 60px margin; the checkout column is 770px; the plan picker spans the page. */
 @media (min-width: 900px) {
-  .main { max-width: 600px; }
+  :root { --margin: 60px; --col: 770px; --col-wide: 1680px; }
+
+  .site-header { padding-top: 22px; }
+  .logo-img { width: 112px; }
+  .site-header__right { gap: 32px; }
+  .main { max-width: calc(var(--col) + 2 * var(--margin)); }
   .main--wide { max-width: var(--col-wide); }
-  .sticky-bar__inner { max-width: 560px; }
+  .page--create .main { max-width: calc(612px + 2 * var(--margin)); }
+  .footer { padding-top: 120px; padding-bottom: 36px; }
+  .footer__links { max-width: none; }
+  .title-block, .title--solo { padding-top: 64px; padding-bottom: 24px; }
+  .title { font-size: 28px; }
+
+  /* Buttons size to their label and sit left, as in the spec */
+  .btn--block { width: auto; min-width: 150px; padding: 8px 28px; margin-top: 20px; }
+  .btn { font-size: 16px; }
+  .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+  .btn-row .btn--block { margin-top: 12px; }
+  .btn--confirm { width: auto; min-width: 190px; }
+
+  /* Forms live in a card */
+  .form { padding: 24px 24px 28px; border-radius: var(--radius); background: var(--card-fill); box-shadow: var(--shadow-card); }
+  .form .field:last-of-type { margin-bottom: 8px; }
+  .help { margin-top: 32px; }
+
+  /* Plan picker */
+  .main--wide { padding-bottom: 8px; }
+  .plan-grid--3 { gap: 32px; max-width: none; }
+  .plan-grid--2 { gap: 32px; max-width: 1040px; }
+  .plan-card { padding: 40px 32px 32px; }
+  .plan-card__body { gap: 16px; }
+  .plan-card__name, .plan-card__price b { font-size: 20px; }
+  .plan-card__bullets { gap: 0; }
+  .plan-card .bullet { padding: 8px 0; font-size: 14px; }
+  .plan-card .bullet + .bullet { border-top: 1px solid rgba(255, 255, 255, 0.18); }
+  .thumbs { margin-top: 12px; max-width: 360px; }
+  .student { margin-top: 28px; }
+
+  /* The action bar sits in the page on desktop instead of floating over it */
+  .sticky-bar, .sticky-bar--solid { position: static; padding: 24px var(--margin) 0; background: none; }
+  .page.has-bar { padding-bottom: 0; }
+  .sticky-bar__inner { max-width: var(--col); gap: 16px; }
+  .page--plans .sticky-bar__inner { align-items: center; max-width: 560px; }
+  .page--plans .sticky-bar .fine { text-align: center; }
+  .sticky-bar .btn { width: auto; min-width: 170px; align-self: flex-start; }
+  .page--plans .sticky-bar .btn { align-self: center; }
+  .page--review .sticky-bar .fine { text-align: left; }
+  .page--review .sticky-bar__inner { align-items: flex-start; }
+
+  /* Checkout */
+  .bill-grid { gap: 24px; }
+  .card--wallets { grid-template-columns: 1fr 1fr; padding: 20px; gap: 16px; }
+  .card--wallets .btn--card { grid-column: 1 / -1; }
+  .card--due, .card--panel, .card--summary { padding: 24px; }
+  .due-save { gap: 24px; }
+  .acc__head { min-height: 64px; padding: 14px 24px; }
+  .acc__panel { padding: 8px 24px 28px; }
+
+  /* Home */
+  .main--home { max-width: var(--col-wide); text-align: left; padding-top: 150px; }
+  .home-title { max-width: 580px; margin: 0; font-size: 40px; }
+  .home-lead { margin: 12px 0 0; }
+  .offers { grid-template-columns: repeat(2, max-content); justify-content: start; gap: 24px 56px; margin: 40px 0 36px; }
+  .offer { align-items: flex-start; }
+  .offer__from { text-align: left; }
+  .offer__logo .logo-img { width: 130px; }
+  .legal--home { max-width: none; }
+  .rails { margin-top: 56px; }
+  .rails__lead { font-size: 26px; margin-bottom: 24px; }
+  .rails__rows { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
+  .rail, .rail__row { display: contents; }
+  .rail h3 { display: none; }
+  .tile { flex: 0 0 250px; font-size: 12px; }
+  .tile__img { aspect-ratio: 2 / 3; }
+
+  /* Confirmation */
+  .main--confirm { max-width: var(--col-wide); padding-top: 120px; }
+  .hero { height: 560px; }
+
+  /* Start screen */
+  .main--menu { max-width: 1680px; padding: 70px; gap: 56px; }
+  .research-logo { width: 174px; height: 32px; }
+  .menu-intro { gap: 24px; }
+  .tap-icon { width: 52px; }
+  .menu-title { font-size: 22px; }
+  .menu-copy, .menu-btn { font-size: 18px; }
+  .menu-buttons { grid-template-columns: repeat(3, minmax(0, 369px)); gap: 42px; }
+  .menu-btn { min-height: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
