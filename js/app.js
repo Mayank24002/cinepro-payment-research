@@ -718,7 +718,7 @@
     R.setFlow(flow);
     R.restart();
     R.screen = 'menu';
-    R.log('flow_start', { label: 'Flow ' + flow.toUpperCase() });
+    R.log('flow_start', { label: 'Flow ' + flow.toUpperCase(), detail: `${window.innerWidth < 640 ? 'mobile' : window.innerWidth < 900 ? 'tablet' : 'desktop'} ${window.innerWidth}x${window.innerHeight}` });
     save();
     // Changing the hash fires `hashchange`, which renders the first screen.
     const target = `#/${flow}/home`;

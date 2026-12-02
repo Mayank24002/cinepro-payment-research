@@ -21,8 +21,16 @@ window.CP = window.CP || {};
     },
   };
 
+  // Without a ?pid= link, each browser gets one random participant code (kept across tabs) so that a person's Flow A/B/C runs can be grouped.
+  const anonPid = () => {
+    try {
+      let p = localStorage.getItem('cp_anon_pid');
+      if (!p) { p = 'P' + Math.random().toString(36).slice(2, 7).toUpperCase(); localStorage.setItem('cp_anon_pid', p); }
+      return p;
+    } catch (e) { return 'P' + Math.random().toString(36).slice(2, 7).toUpperCase(); }
+  };
   const session = store.load() || {
-    pid: params.get('pid') || 'P' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+    pid: params.get('pid') || anonPid(),
     startedAt: Date.now(),
     flow: null,
     events: [],
