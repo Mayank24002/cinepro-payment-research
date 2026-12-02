@@ -7,6 +7,9 @@ window.CP = window.CP || {};
   'use strict';
 
   const KEY = 'cp_research_v1';
+  /* Paste the Google Apps Script web-app URL here (see research-collector/README.md) to upload sessions automatically.
+     Leave empty to keep data in the browser only. */
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwQTAPdO4bgDvQ_EdpuQnRZlbAhJJIwrIT4oNdnmE5MkJtJOEkqLuGLT_z27Sy7e1HGcg/exec';
   const params = new URLSearchParams(location.search);
 
   const store = {
@@ -25,6 +28,31 @@ window.CP = window.CP || {};
     events: [],
   };
   if (params.get('pid')) session.pid = params.get('pid');
+  const newSid = () => Math.random().toString(36).slice(2, 10);
+  if (!session.sid) session.sid = newSid();
+  if (typeof session.sent !== 'number') session.sent = 0;
+
+  /* ---------- automatic upload (batched; no typed values are ever included) ---------- */
+  let flushTimer = null;
+  function flush() {
+    clearTimeout(flushTimer); flushTimer = null;
+    if (!ENDPOINT || params.get('noupload') === '1') return;
+    const pending = session.events.slice(session.sent);
+    const done = session.events.some((e) => e.type === 'task_complete');
+    if (!pending.length) return;
+    const body = JSON.stringify({ sid: session.sid, pid: session.pid, flow: session.flow, from: session.sent, completed: done, events: pending });
+    session.sent = session.events.length;
+    store.save(session);
+    try {
+      // text/plain keeps this a "simple" request so Apps Script needs no CORS preflight
+      if (!(navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' })))) {
+        fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body, keepalive: true });
+      }
+    } catch (e) { /* research must never break the prototype */ }
+  }
+  function queueFlush() { if (ENDPOINT && !flushTimer) flushTimer = setTimeout(flush, 4000); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
 
   const R = (CP.research = {
     session,
@@ -33,19 +61,26 @@ window.CP = window.CP || {};
       session.events.push(ev);
       store.save(session);
       R.refreshPanel();
+      if (type === 'task_complete') flush(); else queueFlush();
       return ev;
     },
     setFlow(flow) {
       if (session.flow !== flow) {
+        flush();
         session.flow = flow;
         session.startedAt = Date.now();
         session.events = [];
+        session.sent = 0;
+        session.sid = newSid();
         store.save(session);
       }
     },
     restart() {
+      flush();
       session.startedAt = Date.now();
       session.events = [];
+      session.sent = 0;
+      session.sid = newSid();
       store.save(session);
       R.refreshPanel();
     },

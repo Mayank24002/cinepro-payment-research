@@ -255,7 +255,7 @@
               <li>Creating an account: You don’t need a real email. Any made-up address works, like <b>test@example.com.</b></li>
               <li><b>Payment:</b> You don’t need a real card. Enter any numbers, like <b>4242 4242 4242 4242</b>.</li>
             </ul>
-            <p class="menu-note"><span aria-hidden="true">🔒</span> This is a prototype, so nothing you enter is saved.</p>
+            <p class="menu-note"><span aria-hidden="true">🔒</span> This is a prototype, so nothing you enter is saved. We record which screens you visit and what you tap, to improve the design.</p>
           </div>
         </div>
         <div class="menu-buttons">
