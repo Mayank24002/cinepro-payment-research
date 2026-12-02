@@ -483,6 +483,12 @@ h1:focus { outline: none; }
   /* The action bar sits in the page on desktop instead of floating over it */
   .sticky-bar, .sticky-bar--solid { position: static; padding: 24px var(--margin) 0; background: none; }
   .page.has-bar { padding-bottom: 0; }
+  /* Content, then the bar right under it (not pushed to the bottom of the window); the bar absorbs the spare height so the footer stays last */
+  .page.has-bar .main { flex: 0 0 auto; }
+  .page.has-bar .sticky-bar { flex: 1 0 auto; padding-bottom: 32px; }
+  /* Same rhythm as the add-on screen: 20px from the last card to the button area */
+  .page--review .main { padding-bottom: 0; }
+  .page--review .sticky-bar { padding-top: 20px; }
   .sticky-bar__inner { max-width: var(--col); gap: 16px; }
   .page--plans .sticky-bar__inner { align-items: center; max-width: 560px; }
   .page--plans .sticky-bar .fine { text-align: center; }
