@@ -397,7 +397,7 @@
         <form class="form" data-form="create" novalidate>
           ${field({ bind: 'email', label: 'Email Address', type: 'email', autocomplete: 'email', inputmode: 'email' })}
           ${field({ bind: 'email2', label: 'Confirm Email Address', type: 'email', autocomplete: 'off', inputmode: 'email' })}
-          ${field({ bind: 'password', label: 'Password', type: 'password', autocomplete: 'new-password', hint: 'At least 10 characters with no more than 4 repeating characters in a row.' })}
+          ${field({ bind: 'password', label: 'Password', type: 'password', autocomplete: 'new-password' })}
           ${field({ bind: 'first', label: 'First Name', autocomplete: 'given-name' })}
           ${field({ bind: 'last', label: 'Last Name', autocomplete: 'family-name' })}
           <p class="legal">By selecting Create Account, you agree to our <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Terms of Use">Terms of Use</button> and acknowledge you have read our <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Policy">Privacy Policy</button>. You also agree to receive ads and offers from Cinepro and our <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Affiliates">Affiliates</button>. To opt out or learn more about your rights and choices, see the Privacy Policy.</p>
@@ -775,7 +775,7 @@
   const RULES = {
     email: (v) => (EMAIL_RE.test(v.trim()) ? null : 'Enter a valid email address.'),
     email2: (v) => (v.trim().toLowerCase() === S.email.trim().toLowerCase() && EMAIL_RE.test(v.trim()) ? null : 'The email addresses don’t match.'),
-    password: (v) => (v.length >= 10 && !/(.)\1{4,}/.test(v) ? null : 'Use at least 10 characters with no more than 4 repeating characters in a row.'),
+    password: (v) => (v ? null : 'Enter a password.'), // prototype: any password is accepted
     first: (v) => (v.trim() ? null : 'Enter your first name.'),
     last: (v) => (v.trim() ? null : 'Enter your last name.'),
     'card.name': (v) => (v.trim() ? null : 'Enter the name on your card.'),
