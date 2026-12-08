@@ -71,7 +71,7 @@
       flow: flow || null,
       region: regionOf(region).id,
       countryChosen: !!flow, // the menu shows the country picker until a country has been chosen
-      planTab: 'monthly',
+      planTab: regionOf(region).defaultTab || 'monthly',
       planId: null,
       addon: false,
       billing: 'monthly',
@@ -135,14 +135,17 @@
     const plan = currentPlan();
     const addon = REG().addon && S.addon ? REG().addon : null;
     const planPrice = planCyclePrice(plan, isYearly());
-    const addonPrice = addon ? (isYearly() ? CP.yearly(addon.monthly) : addon.monthly) : 0;
+    const addonPrice = addon ? (isYearly() && !addon.monthlyOnly ? CP.yearly(addon.monthly) : addon.monthly) : 0;
     const due = round2(planPrice + addonPrice); // with installments this is the first installment
+    // a monthly-only add-on is billed separately, so it is not part of the annual commitment
     const yearlyTotal = isYearly() ? (instN() ? plan.yearlyTotal : due) : null;
     // Yearly saving = 12 months at the monthly price minus what the year actually costs
-    const monthlyTotal = plan.monthly + (addon ? addon.monthly : 0);
+    const monthlyTotal = plan.monthly + (addon && !addon.monthlyOnly ? addon.monthly : 0);
     const saved = isYearly() ? Math.max(0, round2(monthlyTotal * 12 - yearlyTotal)) : 0;
     return { plan, addon, planPrice, addonPrice, due, yearlyTotal, saved };
   }
+  // "12x R$34,90/month" or, with a monthly-only add-on, "12x R$34,90/month + TNT Sports R$59,90/month"
+  const instLine = (c) => `${instN()}x ${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
   const savedTag = () => {
     const c = calc();
     return isYearly() && c.saved > 0 ? `<span class="saved-tag">Saved ${money(c.saved)}</span>` : '';
@@ -155,7 +158,7 @@
     const tax = REG().taxNote;
     if (instN()) {
       return isYearly()
-        ? `each year at the then-current yearly price (now ${instN()}x ${money(c.due)}/month, total annual price ${money(c.yearlyTotal)}${tax})`
+        ? `each year at the then-current yearly price (now ${instN()}x ${money(c.planPrice)}/month, total annual price ${money(c.yearlyTotal)}${tax}${c.addon ? `, plus ${c.addon.name} at ${money(c.addonPrice)}/month` : ''})`
         : `each month at the then-current monthly price (now ${money(c.due)}/month${tax})`;
     }
     return isYearly()
@@ -181,7 +184,7 @@
     let r = '';
     if (right === 'home') {
       r = `<button type="button" class="link-btn link-btn--plain" data-action="noop" data-label="Sign In">Sign In</button>
-           <button type="button" class="btn btn--sm" data-action="home-cta" data-tab="monthly" data-label="Sign Up (header)">Sign Up</button>`;
+           <button type="button" class="btn btn--sm" data-action="home-cta" data-tab="default" data-label="Sign Up (header)">Sign Up</button>`;
     } else if (right === 'signin') {
       r = `<button type="button" class="link-btn link-btn--plain" data-action="noop" data-label="Sign In">Sign In</button>`;
     }
@@ -349,7 +352,7 @@
           <section class="offer" aria-label="Cinepro plans">
             <div class="offer__logo">${IMG.logo}</div>
             <p class="offer__from">Plans start at<br><span class="offer__price">${money(Math.min(...REG().plans.map((p) => p.monthly)))}</span> <span class="offer__per">/month</span></p>
-            <button type="button" class="btn btn--sm" data-action="home-cta" data-tab="monthly" data-label="Sign Up Now">Sign Up Now</button>
+            <button type="button" class="btn btn--sm" data-action="home-cta" data-tab="default" data-label="Sign Up Now">Sign Up Now</button>
           </section>
           ${REG().homeOffers ? `<section class="offer" aria-label="Bundle">
             <div class="offer__logo offer__logo--bundle"><img src="assets/brand/reel-plus.svg" alt="Reel+"> ${IMG.logo}</div>
@@ -390,7 +393,7 @@
 
   SCREENS.plans = () => {
     const r = REG();
-    const tab = r.tabs.some((t) => t.id === S.planTab) ? S.planTab : 'monthly';
+    const tab = r.tabs.some((t) => t.id === S.planTab) ? S.planTab : r.defaultTab;
     const list = tab === 'bundles' ? r.bundles : r.plans;
     const tabBtn = (t) => `<button type="button" role="tab" class="tab${tab === t.id ? ' is-active' : ''}" aria-selected="${tab === t.id}" data-action="plan-tab" data-tab="${t.id}" data-label="tab: ${esc(t.label)}">${esc(t.label)}${t.badge ? `<span class="badge-mini">${esc(t.badge)}</span>` : ''}</button>`;
     return `<div class="page page--plans">
@@ -416,6 +419,32 @@
   SCREENS.addons = () => {
     const c = calc();
     const on = S.addon;
+    const ad = REG().addon;
+    if (ad.monthlyOnly) { // Brazil: TNT Sports
+      return `<div class="page page--addons">
+      ${header()}
+      <main class="main">
+        ${titleBlock('Add to Your Plan', 'Get the most out of your Cinepro plan with add-ons.')}
+        <section class="card card--summary" aria-label="Your base plan">
+          <div class="sum-head"><h2>Your Base Plan</h2><button type="button" class="link-btn" data-action="edit-plan" data-label="Edit plan">Edit</button></div>
+          <div class="sum-row sum-row--muted"><span>${esc(c.plan.name)}</span><span>${pre()}<b>${money(c.planPrice)}</b> /month</span></div>
+        </section>
+        <h2 class="section-label">Add-Ons Available</h2>
+        <button type="button" class="addon-card${on ? ' is-selected' : ''}" role="checkbox" aria-checked="${on}" data-action="toggle-addon" data-label="add-on: ${esc(ad.name)}" data-key="addon">
+          <span class="addon-card__head">
+            <span class="addon-card__name">${esc(ad.name)}</span>
+            <span class="addon-card__price"><b>${money(ad.monthly)}</b> /month</span>
+            <span class="checkbox${on ? ' is-on' : ''}" aria-hidden="true">${icon('check')}</span>
+          </span>
+          <span class="addon-card__list">${ad.bullets.map((t) => `<span>${esc(t)}</span>`).join('')}</span>
+          <span class="addon-card__logos" aria-hidden="true">${ad.logos.map((t) => `<i>${esc(t)}</i>`).join('')}</span>
+        </button>
+        <p class="fine fine--block">${ad.note} <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="${esc(ad.noteLink)}">${esc(ad.noteLink)}</button>.</p>
+        <button type="button" class="btn btn--block" data-action="addons-continue" data-label="Continue">Continue</button>
+      </main>
+      ${footer()}
+    </div>`;
+    }
     const bullets = [
       'Share with someone who doesn’t live with you',
       'Extra Members have their own accounts and passwords',
@@ -494,10 +523,10 @@
       ${opts.collapsible
         ? `<button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${open}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span></button>
            <p class="due-sub">${esc(dueLabel())}</p>
-           ${isInst() ? `<p class="due-sub">${instN()}x ${money(c.due)}/month · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
+           ${isInst() ? `<p class="due-sub">${instLine(c)} · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
            ${open ? `<div class="due-detail">${planRows(true)}<hr class="rule"><div class="sum-row sum-row--total"><span>Total</span><b>${money(c.due)}</b></div></div>` : ''}`
         : `<div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
-           ${isInst() ? `<p class="fine">${instN()}x ${money(c.due)}/month · ${commitNote()}</p>` : ''}
+           ${isInst() ? `<p class="fine">${instLine(c)} · ${commitNote()}</p>` : ''}
            <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>`}
     </section>`;
   }
@@ -622,7 +651,7 @@
         <section class="card card--due card--due-compact" aria-label="Order summary">
           <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
           <p class="due-sub">${esc(dueLabel())}</p>
-          ${isInst() && !dueOpen ? `<p class="due-sub">${instN()}x ${money(c.due)}/month · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
+          ${isInst() && !dueOpen ? `<p class="due-sub">${instLine(c)} · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
           ${dueOpen ? `<div class="due-detail">${planRows(true)}</div>` : ''}
         </section>
         ${br ? brAccordions() : `<section class="card card--wallets" aria-label="Express checkout">
@@ -993,7 +1022,7 @@
     'start-flow'(el) { startFlow(el.dataset.flow); },
 
     'home-cta'(el) {
-      S.planTab = el.dataset.tab;
+      S.planTab = el.dataset.tab === 'default' ? REG().defaultTab : el.dataset.tab;
       S.planId = null;
       go('plans');
     },
@@ -1010,7 +1039,7 @@
     'edit-addon'() { if (PAY_SCREENS.includes(current.screen)) S.returnTo = current.screen; go('addons'); },
     'toggle-addon'() { S.addon = !S.addon; draw(false); },
     'addons-continue'() {
-      R.log('addon_choice', { detail: S.addon ? 'Extra Member added' : 'no add-on' });
+      R.log('addon_choice', { detail: S.addon ? REG().addon.name + ' added' : 'no add-on' });
       afterAddons();
     },
 

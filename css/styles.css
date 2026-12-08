@@ -252,6 +252,11 @@ h1:focus { outline: none; }
 .addon-card__name { font-size: 16px; font-weight: 700; flex: 1; }
 .addon-card__price { font-size: 12.8px; white-space: nowrap; }
 .addon-card__price b { font-size: 16px; }
+.addon-card__list { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; line-height: 17px; padding: 0 0 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
+.addon-card__list span { display: flex; gap: 8px; align-items: baseline; }
+.addon-card__list span::before { content: ''; flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; transform: translateY(-2px); }
+.addon-card__logos { display: flex; flex-wrap: wrap; gap: 8px; }
+.addon-card__logos i { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; padding: 6px 9px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.85); }
 .addon-card .fine { display: block; color: var(--text-low); }
 .checkbox { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 3px; color: transparent; flex: none; font-size: 16px; }
 .checkbox.is-on { background: #fff; color: #000; }

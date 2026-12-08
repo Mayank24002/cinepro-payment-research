@@ -159,6 +159,7 @@ window.CP = window.CP || {};
       bundles: CP.PLANS.bundles,
       plans: CP.PLANS.plans,
       defaultPlanIndex: 1,
+      defaultTab: 'monthly',
       addon: CP.ADDON,
       installments: 0, // 0 = yearly is paid up front
       homeOffers: true,
@@ -217,7 +218,14 @@ window.CP = window.CP || {};
         },
       ],
       defaultPlanIndex: 1,
-      addon: null, // no add-ons in Brazil, so the add-on step is skipped
+      defaultTab: 'yearly', // the yearly-installments tab is selected by default
+      addon: {
+        id: 'tnt-sports', name: 'TNT Sports', monthly: 59.9, monthlyOnly: true, // always billed monthly, even on the yearly plan
+        bullets: ['Stream Eurosport 1 and Eurosport 2', 'Includes live cycling, tennis & more', 'Limited to 2 of your available streams'],
+        logos: ['NBA · TNT', 'NHL · TNT', 'Roland-Garros', 'MLB · TBS', 'NASCAR', 'March Madness', 'US Soccer', 'Cycling', 'College Football'],
+        note: 'Sports has select games. Subject to blackout and U.S. territory restrictions. Visit',
+        noteLink: 'help.cinepro.com/blackouts',
+      },
       installments: 12, // yearly = 12 interest-free monthly installments
       homeOffers: false,
       plansNote: '*Full HD, 4K Ultra HD, and Dolby Atmos not available on all content within each plan. Live content in Standard and Platinum plans may contain ads. Downloads may include restrictions in some content categories. Learn more at',
@@ -225,9 +233,9 @@ window.CP = window.CP || {};
       payTitle: 'You can change your payment method any time.',
       idField: 'cpf',
       flowScreens: {
-        a: ['home', 'plans', 'start', 'create', 'pay', 'confirm'],
-        b: ['home', 'plans', 'start', 'create', 'review', 'pay', 'confirm'],
-        c: ['home', 'plans', 'start', 'create', 'method', 'pay-credit', 'pay-debit', 'pay-nupay', 'confirm'],
+        a: ['home', 'plans', 'addons', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'addons', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'addons', 'start', 'create', 'method', 'pay-credit', 'pay-debit', 'pay-nupay', 'confirm'],
       },
       payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b> for the card and <b>123.456.789-09</b> for the CPF.',
     },
