@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70" width="30" height="21"><clipPath id="c"><rect width="100" height="70" rx="5"/></clipPath><g clip-path="url(#c)"><rect width="100" height="70" fill="#009C3B"/><path d="M50 8 92 35 50 62 8 35Z" fill="#FFDF00"/><circle cx="50" cy="35" r="15" fill="#002776"/><path d="M36 31c10-3 22 0 29 7" stroke="#fff" stroke-width="2.4" fill="none"/></g></svg>
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="513" height="342" viewBox="0 0 513 342" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="flag/BR" clip-path="url(#clip0_0_9)">
+<path id="Vector" d="M0 0H513V342H0V0Z" fill="#009B3A"/>
+<path id="Vector_2" d="M256.5 19.3L461.4 170.7L256.5 322L50.6 170.7L256.5 19.3Z" fill="#FEDF00"/>
+<path id="Vector_3" d="M256.5 251.4C300.904 251.4 336.9 215.404 336.9 171C336.9 126.596 300.904 90.6 256.5 90.6C212.096 90.6 176.1 126.596 176.1 171C176.1 215.404 212.096 251.4 256.5 251.4Z" fill="white"/>
+<path id="Vector_4" d="M215.9 165.7C202 165.7 188.5 167.8 175.8 171.7C176.4 215.6 212.1 251 256.1 251C283.3 251 307.4 237.4 321.9 216.7C297 185.7 258.7 165.7 215.9 165.7V165.7ZM334.9 186C335.8 181 336.4 175.9 336.4 170.6C336.4 126.2 300.4 90.2 256 90.2C222.9 90.2 194.5 110.3 182.1 138.8C193 136.6 204.2 135.4 215.7 135.4C262.5 135.5 304.7 154.9 334.9 186V186Z" fill="#002776"/>
+</g>
+<defs>
+<clipPath id="clip0_0_9">
+<rect width="513" height="342" fill="white"/>
+</clipPath>
+</defs>
+</svg>
