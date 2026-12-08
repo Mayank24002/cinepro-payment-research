@@ -139,9 +139,11 @@ window.CP = window.CP || {};
   /* ------------------------------------------------------------------ regions
      Each region changes currency, prices, payment methods and (for Brazil) the screens in each flow.
      Add a region here and it shows up in the country picker. `available: false` greys the button out. */
+  // comma = true -> 1.234,56 (Brazil); false -> 1,234.56
   const fmt = (symbol, comma) => (n) => {
-    const s = n.toFixed(2);
-    return symbol + (comma ? s.replace('.', ',') : s);
+    const [i, f] = n.toFixed(2).split('.');
+    const int = i.replace(/\B(?=(\d{3})+(?!\d))/g, comma ? '.' : ',');
+    return symbol + int + (comma ? ',' : '.') + f;
   };
 
   CP.REGIONS = {
@@ -238,12 +240,77 @@ window.CP = window.CP || {};
         c: ['home', 'plans', 'addons', 'start', 'create', 'method', 'pay-credit', 'pay-debit', 'pay-nupay', 'confirm'],
       },
       payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b> for the card and <b>123.456.789-09</b> for the CPF.',
+      methods: ['nupay', 'credit', 'debit'],
+      brands: { credit: ['discover', 'elo', 'jcb', 'maestro', 'mastercard', 'visa'], debit: ['discover', 'elo', 'jcb', 'maestro', 'mastercard', 'visa'] },
     },
 
     mx: {
       id: 'mx',
       name: 'Mexico',
-      available: false, // no specs yet
+      available: true,
+      money: fmt('$', false),
+      tabs: [
+        { id: 'yearly', label: 'Yearly Installments', badge: 'Save 20%' },
+        { id: 'monthly', label: 'Monthly' },
+      ],
+      plansSubtitle: 'Stream hit movies, fresh originals, and family favorites.',
+      bundles: [],
+      // installment = each of the 12 monthly installments on the yearly plan.
+      // NOTE: the monthly-plan prices were not in the design; they are placeholders (installment / 0.8, rounded).
+      plans: [
+        {
+          id: 'basic', name: 'Basic With Ads', short: 'Basic With Ads',
+          monthly: 149, installment: 119, yearlyTotal: 1428,
+          bullets: [
+            ['check', 'Stream on 2 devices at once'],
+            ['screen', 'Full HD Resolution'],
+          ],
+        },
+        {
+          id: 'standard', name: 'Standard', short: 'Standard',
+          monthly: 224, installment: 179, yearlyTotal: 2148,
+          bullets: [
+            ['check', 'Stream on 2 devices at once'],
+            ['screen', 'Full HD Resolution'],
+            ['download', '30 downloads to watch on the go'],
+          ],
+        },
+        {
+          id: 'platinum', name: 'Platinum', short: 'Platinum',
+          monthly: 299, installment: 239, yearlyTotal: 2868,
+          bullets: [
+            ['check', 'Stream on 4 devices at once'],
+            ['screen', 'Best video quality with Full HD & 4K *'],
+            ['audio', 'Immersive audio with Dolby Atmos *'],
+            ['download', '100 downloads to watch on the go'],
+          ],
+        },
+      ],
+      defaultPlanIndex: 1,
+      defaultTab: 'yearly',
+      // NOTE: the add-on price for Mexico is a placeholder
+      addon: {
+        id: 'tnt-sports', name: 'TNT Sports', monthly: 199, monthlyOnly: true,
+        bullets: ['Stream Eurosport 1 and Eurosport 2', 'Includes live cycling, tennis & more', 'Limited to 2 of your available streams'],
+        logos: ['NBA · TNT', 'NHL · TNT', 'Roland-Garros', 'MLB · TBS', 'NASCAR', 'March Madness', 'US Soccer', 'Cycling', 'College Football'],
+        note: 'Sports has select games. Subject to blackout and U.S. territory restrictions. Visit',
+        noteLink: 'help.cinepro.com/blackouts',
+      },
+      installments: 12,
+      homeOffers: false,
+      plansNote: '*Full HD, 4K Ultra HD, and Dolby Atmos not available on all content within each plan. Live content in Standard and Platinum plans may contain ads. Downloads may include restrictions in some content categories. Learn more at',
+      taxNote: ', applicable taxes included',
+      payTitle: 'You can change your payment method any time.',
+      idField: 'none', // no CPF / ZIP fields
+      commitLegal: true,
+      flowScreens: {
+        a: ['home', 'plans', 'addons', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'addons', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'addons', 'start', 'create', 'method', 'pay-credit', 'pay-debit', 'confirm'],
+      },
+      payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b>.',
+      methods: ['credit', 'debit'],
+      brands: { credit: ['amex', 'carnet', 'mastercard', 'visa'], debit: ['carnet', 'maestro', 'mastercard', 'visa'] },
     },
   };
   CP.REGION_ORDER = ['us', 'br', 'mx'];

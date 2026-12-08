@@ -56,7 +56,8 @@
   };
   const BRANDS4 = ['amex', 'mastercard', 'maestro', 'banco'];
   const BRANDS5 = BRANDS4.concat('cb');
-  const BRANDS_BR = ['discover', 'elo', 'jcb', 'maestro', 'mastercard', 'visa'];
+  const brandsFor = (m) => (REG().brands || {})[m] || [];
+  const splitPay = () => !!REG().methods;   // Brazil / Mexico: separate credit / debit (and NuPay) instead of wallets
   const brandRow = (list) =>
     `<div class="brands" aria-hidden="true">${list.map((b) => `<img src="assets/brand/card-${b}.svg" alt="">`).join('')}</div>`;
 
@@ -174,7 +175,11 @@
   const legalShort = () => legalCore('Pay');
   const legalLong = () => `${legalShort()} To cancel, go to Settings &gt; Subscription. If you cancel before a renewal, you’ll have access until the next billing period.`;
   // Brazil: card screens show the long wording, as in the design
-  const legalCard = () => (instN() ? legalLong() : legalShort());
+  const commitLegal = () => {
+    const c = calc();
+    return `By selecting “Pay Now,” you agree that you are subscribing to a ${instN()}-month commitment. This plan will automatically renew every ${instN()} months at the then-current price (now ${money(c.yearlyTotal)}${REG().taxNote} payable in ${instN()} consecutive monthly payments, each ${money(c.planPrice)}/month${REG().taxNote}${c.addon ? `, plus ${c.addon.name} at ${money(c.addonPrice)}/month` : ''}) on a recurring basis until you cancel. To cancel, go to Settings &gt; Subscription. If you cancel before this plan renews, you’ll continue to be charged on a monthly basis and have access until your subscription expires at the end of your ${instN()}-month commitment. No refunds or credit for partial billing periods.`;
+  };
+  const legalCard = () => (REG().commitLegal && isInst() ? commitLegal() : instN() ? legalLong() : legalShort());
   const nupayLegal = (variant) => variant === 'page'
     ? `<span class="legal__small">If your NuPay credit or debit account is unavailable for this or any future subscription payments, CinePro may switch to the available account on file to process payment.</span> By selecting “Pay Now” you agree that your subscription will automatically renew ${renewal()} on a recurring basis until you cancel. To cancel, go to Settings &gt; Subscription.`
     : `<span class="legal__small">If you do not have sufficient funds in your selected account for this or future payments, NuPay will switch to your credit or debit account on file.</span><br><b>By selecting “Pay Now”, you accept our Terms of Use. You agree to immediate performance of the agreement and you hereby agree that there is no right of withdrawal once the agreement has been performed.</b>`;
@@ -255,9 +260,9 @@
     ${field({ bind: 'card.number', label: 'Card Number', autocomplete: 'cc-number', inputmode: 'numeric', fmt: 'card', maxlength: 23 })}
     <div class="field-pair">
       ${field({ bind: 'card.exp', label: 'Expiration Date', placeholder: 'MM/YY', autocomplete: 'cc-exp', inputmode: 'numeric', fmt: 'exp', maxlength: 5 })}
-      ${field({ bind: 'card.cvv', label: cvvLabel || (REG().idField === 'cpf' ? 'Security Code (CVV)' : 'CVV'), autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
+      ${field({ bind: 'card.cvv', label: cvvLabel || (splitPay() ? 'Security Code (CVV)' : 'CVV'), autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
     </div>
-    ${REG().idField === 'cpf' ? cpfField('card.cpf') : `<div class="field-pair">
+    ${REG().idField === 'cpf' ? cpfField('card.cpf') : REG().idField === 'none' ? '' : `<div class="field-pair">
       ${field({ bind: 'card.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
       ${stateSelect('card.state', 'State')}
     </div>`}`;
@@ -361,7 +366,7 @@
             <button type="button" class="btn btn--sm btn--quiet" data-action="home-cta" data-tab="bundles" data-label="Get the Bundle">Get the Bundle</button>
           </section>` : ''}
         </div>
-        ${REG().homeOffers ? `<p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>` : `<p class="legal legal--home">Available in Brazil. Must be 18+. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Cinepro is subject to the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. Cinepro ©2026 Home Box Office, Inc.</p>`}
+        ${REG().homeOffers ? `<p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>` : `<p class="legal legal--home">Available in ${esc(REG().name)}. Must be 18+. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Cinepro is subject to the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. Cinepro ©2026 Home Box Office, Inc.</p>`}
         ${REG().homeOffers ? `<p class="legal legal--home">By signing up for this bundle, Cinepro will share your email address &amp; subscription details with Reel+ for eligibility, marketing, and other purposes. For more info about your choices, see the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Center">Privacy Center</button></p>` : ''}
         <section class="rails" aria-label="Featured">
           <h2 class="rails__lead">Iconic series, hit movies, fresh originals, family favorites, breaking news, and live sports and news.</h2>
@@ -584,19 +589,19 @@
       return `${nupayIntro()}<div class="acc__form">${cpfField('nupay.cpf')}</div>
         <p class="legal legal--pay">${nupayLegal('acc')}</p>${payNupayBtn}`;
     }
-    return `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields()}</div>
+    return `${brandRow(brandsFor(id))}<div class="acc__form">${cardFields()}</div>
       <p class="legal legal--pay">${legalCard()}</p>${payCardBtn(id)}
       <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
   }
   const brAccordions = () => `<div class="acc-list">
-      ${accordion('nupay', 'NuPay', 'badge-nupay', brBody('nupay'))}
+      ${REG().methods.includes('nupay') ? accordion('nupay', 'NuPay', 'badge-nupay', brBody('nupay')) : ''}
       ${accordion('credit', 'Credit Card', 'badge-card', brBody('credit'))}
       ${accordion('debit', 'Debit Card', 'badge-card', brBody('debit'))}
     </div>`;
 
   function payA() {
     const c = calc();
-    const br = REG().idField === 'cpf';
+    const br = splitPay();
     const bill = (id, label, price, per, badge) => {
       const sel = S.billing === id;
       return `<button type="button" class="bill-card${sel ? ' is-selected' : ''}" role="radio" aria-checked="${sel}" data-action="billing" data-value="${id}" data-label="billing: ${label}">
@@ -641,7 +646,7 @@
   /* ---- Flow B: wallets first, card accordion ---- */
   function payB() {
     const c = calc();
-    const br = REG().idField === 'cpf';
+    const br = splitPay();
     const open = S.openMethod === 'card';
     const dueOpen = S.dueOpen;
     return `<div class="page page--pay">
@@ -678,7 +683,7 @@
 
   /* ---- Flow C: method picker + dedicated pages ---- */
   SCREENS.method = () => {
-    const br = REG().idField === 'cpf';
+    const br = splitPay();
     return `
     <div class="page page--pay">
       ${header()}
@@ -686,7 +691,7 @@
         ${titleBlock('Choose How to Pay', REG().payTitle)}
         <p class="secure">Secure Checkout ${IMG.shield}</p>
         ${br ? `<section class="card card--wallets" aria-label="Payment methods">
-          <button type="button" class="btn btn--nupay-pick" data-action="choose-method" data-method="nupay" data-label="NuPay"><span>NuPay</span>${nupayBtnLogo}</button>
+          ${REG().methods.includes('nupay') ? `<button type="button" class="btn btn--nupay-pick" data-action="choose-method" data-method="nupay" data-label="NuPay"><span>NuPay</span>${nupayBtnLogo}</button>` : ''}
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="credit" data-label="Credit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit Card</button>
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="debit" data-label="Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Debit Card</button>
         </section>` : `<section class="card card--wallets" aria-label="Payment methods">
@@ -724,11 +729,11 @@
     { legal: legalShort(), encrypted: true, button: '<button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>' });
 
   SCREENS['pay-credit'] = () => payPage('Credit Card',
-    `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields()}</div>`,
+    `${brandRow(brandsFor('credit'))}<div class="acc__form">${cardFields()}</div>`,
     { legal: legalCard(), encrypted: true, button: payCardBtn('credit') });
 
   SCREENS['pay-debit'] = () => payPage('Debit Card',
-    `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields('CVV')}</div>`,
+    `${brandRow(brandsFor('debit'))}<div class="acc__form">${cardFields('CVV')}</div>`,
     { legal: legalCard(), encrypted: true, button: payCardBtn('debit') });
 
   SCREENS['pay-nupay'] = () => payPage('NuPay',
@@ -1079,9 +1084,9 @@
     'go-back'() { S.errors = {}; go('method'); },
 
     'pay-card'(el) {
-      const br = REG().idField === 'cpf';
-      if (!validate(br ? ['card.name', 'card.number', 'card.exp', 'card.cvv', 'card.cpf'] : ['card.name', 'card.number', 'card.exp', 'card.cvv', 'card.zip', 'card.state'])) return;
-      pay(br && el && el.dataset.method ? el.dataset.method : 'card');
+      const extra = { cpf: ['card.cpf'], none: [] }[REG().idField] || ['card.zip', 'card.state'];
+      if (!validate(['card.name', 'card.number', 'card.exp', 'card.cvv'].concat(extra))) return;
+      pay(splitPay() && el && el.dataset.method ? el.dataset.method : 'card');
     },
 
     'nupay-kind'(el) { S.nupay.kind = el.dataset.value; draw(false); },
