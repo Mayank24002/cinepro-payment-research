@@ -292,6 +292,7 @@
   /* ---- menu (the research entry point from Figma "01MAIN"): country first, then the flows ---- */
   const researchLogo = '<span class="research-logo" role="img" aria-label="CinePro"><img src="assets/menu/research-logo.png" alt=""></span>';
 
+  const flag = (id) => `<img class="flag" src="assets/flags/${id}.svg" alt="" width="24" height="16">`;
   function countryPicker() {
     return `<div class="page page--menu">
       <main class="main main--menu main--country">
@@ -302,8 +303,8 @@
             ${CP.REGION_ORDER.map((id) => {
               const r = CP.REGIONS[id];
               return r.available
-                ? `<button type="button" class="menu-btn" data-action="select-country" data-region="${id}" data-label="country: ${esc(r.name)}">${esc(r.name)}</button>`
-                : `<button type="button" class="menu-btn menu-btn--off" aria-disabled="true" data-action="country-unavailable" data-label="country: ${esc(r.name)} (not available)">${esc(r.name)}<small>Coming soon</small></button>`;
+                ? `<button type="button" class="menu-btn" data-action="select-country" data-region="${id}" data-label="country: ${esc(r.name)}">${flag(id)}${esc(r.name)}</button>`
+                : `<button type="button" class="menu-btn menu-btn--off" aria-disabled="true" data-action="country-unavailable" data-label="country: ${esc(r.name)} (not available)"><span class="menu-btn__row">${flag(id)}${esc(r.name)}</span><small>Coming soon</small></button>`;
             }).join('')}
           </div>
         </div>
@@ -333,7 +334,7 @@
         <div class="menu-buttons">
           ${Object.values(CP.FLOWS).map((f) => `<button type="button" class="menu-btn" data-action="start-flow" data-flow="${f.id}" data-label="${f.label}">${f.label}</button>`).join('')}
         </div>
-        <p class="menu-country">Country: <b>${esc(r.name)}</b> · <button type="button" class="link-btn link-btn--inline" data-action="change-country" data-label="Change country">Change</button></p>
+        <p class="menu-country">Country: ${flag(r.id)}<b>${esc(r.name)}</b> · <button type="button" class="link-btn link-btn--inline" data-action="change-country" data-label="Change country">Change</button></p>
       </main>
     </div>`;
   };

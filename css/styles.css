@@ -408,6 +408,10 @@ h1:focus { outline: none; }
 
 /* ------------------------------------------------------------------ responsive */
 /* ---- Regions: country picker, Brazil payment methods ---- */
+.flag { width: 24px; height: 16px; object-fit: contain; flex: none; vertical-align: -3px; margin-right: 8px; }
+.menu-btn--off .flag { filter: grayscale(0.4); }
+.menu-btn__row { display: inline-flex; align-items: center; }
+.country .menu-btn:not(.menu-btn--off) { display: inline-flex; align-items: center; justify-content: center; }
 .country { display: flex; flex-direction: column; gap: 7px; margin-top: 61px; }
 .country__title { font-size: 18px; line-height: 30px; font-weight: 600; outline: none; }
 .menu-btn--off { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.45; cursor: default; padding-top: 6px; padding-bottom: 6px; }
