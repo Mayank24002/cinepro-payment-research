@@ -48,7 +48,7 @@ window.CP = window.CP || {};
     const pending = session.events.slice(session.sent);
     const done = session.events.some((e) => e.type === 'task_complete');
     if (!pending.length) return;
-    const body = JSON.stringify({ sid: session.sid, pid: session.pid, flow: session.flow, from: session.sent, completed: done, events: pending });
+    const body = JSON.stringify({ sid: session.sid, pid: session.pid, flow: session.flow, region: R.region || null, from: session.sent, completed: done, events: pending });
     session.sent = session.events.length;
     store.save(session);
     try {
@@ -65,7 +65,7 @@ window.CP = window.CP || {};
   const R = (CP.research = {
     session,
     log(type, data) {
-      const ev = { t: Date.now() - session.startedAt, type, flow: session.flow, screen: R.screen || null, ...(data || {}) };
+      const ev = { t: Date.now() - session.startedAt, type, flow: session.flow, region: R.region || null, screen: R.screen || null, ...(data || {}) };
       session.events.push(ev);
       store.save(session);
       R.refreshPanel();
@@ -93,6 +93,7 @@ window.CP = window.CP || {};
       R.refreshPanel();
     },
     screen: null,
+    region: null,
 
     /* ---------- export ---------- */
     summary() {
@@ -127,7 +128,7 @@ window.CP = window.CP || {};
         JSON.stringify({ summary: R.summary(), events: session.events }, null, 2), 'application/json');
     },
     exportCSV() {
-      const cols = ['t', 'type', 'flow', 'screen', 'label', 'field', 'detail'];
+      const cols = ['t', 'type', 'flow', 'region', 'screen', 'label', 'field', 'detail'];
       const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
       const rows = session.events.map((e) => cols.map((c) => esc(e[c])).join(','));
       R.download(`cinepro-${session.pid}-flow-${session.flow || 'none'}.csv`, [cols.join(',')].concat(rows).join('\n'), 'text/csv');

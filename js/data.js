@@ -129,9 +129,116 @@ window.CP = window.CP || {};
     'pay-card': 'Credit or debit card',
     'pay-apple': 'Apple Pay',
     'pay-paypal': 'PayPal',
+    'pay-credit': 'Credit card',
+    'pay-debit': 'Debit card',
+    'pay-nupay': 'NuPay',
     confirm: 'Confirmation',
     done: 'End of prototype',
   };
+
+  /* ------------------------------------------------------------------ regions
+     Each region changes currency, prices, payment methods and (for Brazil) the screens in each flow.
+     Add a region here and it shows up in the country picker. `available: false` greys the button out. */
+  const fmt = (symbol, comma) => (n) => {
+    const s = n.toFixed(2);
+    return symbol + (comma ? s.replace('.', ',') : s);
+  };
+
+  CP.REGIONS = {
+    us: {
+      id: 'us',
+      name: 'US',
+      available: true,
+      money: fmt('$', false),
+      tabs: [
+        { id: 'bundles', label: 'Bundles' },
+        { id: 'monthly', label: 'Monthly' },
+        { id: 'yearly', label: 'Yearly', badge: 'Save up to 16%' },
+      ],
+      plansSubtitle: 'Start by selecting the plan that’s right for you.',
+      bundles: CP.PLANS.bundles,
+      plans: CP.PLANS.plans,
+      defaultPlanIndex: 1,
+      addon: CP.ADDON,
+      installments: 0, // 0 = yearly is paid up front
+      homeOffers: true,
+      studentLink: true,
+      plansNote: 'Ads served on select live &amp; linear content in Standard plans. Sports on Cinepro included for limited time with select games &amp; blackouts. On Ultimate, download limits apply. See',
+      taxNote: ', plus applicable tax',
+      payTitle: 'You can change your payment method any time.',
+      idField: 'zipstate',
+      flowScreens: {
+        a: ['home', 'plans', 'addons', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'addons', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'addons', 'start', 'create', 'method', 'pay-card', 'pay-apple', 'pay-paypal', 'confirm'],
+      },
+      payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b>.',
+    },
+
+    br: {
+      id: 'br',
+      name: 'Brazil',
+      available: true,
+      money: fmt('R$', true),
+      tabs: [
+        { id: 'yearly', label: 'Yearly Installments', badge: 'Save 20%' },
+        { id: 'monthly', label: 'Monthly' },
+      ],
+      plansSubtitle: 'Stream hit movies, fresh originals, and family favorites.',
+      bundles: [],
+      // monthly = price per month on the monthly plan; installment = each of the 12 monthly installments on the yearly plan
+      plans: [
+        {
+          id: 'basic', name: 'Basic With Ads', short: 'Basic With Ads',
+          monthly: 29.9, installment: 22.9, yearlyTotal: 274.8,
+          bullets: [
+            ['check', 'Stream on 2 devices at once'],
+            ['screen', 'Full HD Resolution'],
+          ],
+        },
+        {
+          id: 'standard', name: 'Standard', short: 'Standard',
+          monthly: 44.9, installment: 34.9, yearlyTotal: 418.8,
+          bullets: [
+            ['check', 'Stream on 2 devices at once'],
+            ['screen', 'Full HD Resolution'],
+            ['download', '30 downloads to watch on the go'],
+          ],
+        },
+        {
+          id: 'platinum', name: 'Platinum', short: 'Platinum',
+          monthly: 55.9, installment: 44.9, yearlyTotal: 538.8,
+          bullets: [
+            ['check', 'Stream on 4 devices at once'],
+            ['screen', 'Best video quality with Full HD & 4K *'],
+            ['audio', 'Immersive audio with Dolby Atmos *'],
+            ['download', '100 downloads to watch on the go'],
+          ],
+        },
+      ],
+      defaultPlanIndex: 1,
+      addon: null, // no add-ons in Brazil, so the add-on step is skipped
+      installments: 12, // yearly = 12 interest-free monthly installments
+      homeOffers: false,
+      plansNote: '*Full HD, 4K Ultra HD, and Dolby Atmos not available on all content within each plan. Live content in Standard and Platinum plans may contain ads. Downloads may include restrictions in some content categories. Learn more at',
+      taxNote: '',
+      payTitle: 'You can change your payment method any time.',
+      idField: 'cpf',
+      flowScreens: {
+        a: ['home', 'plans', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'start', 'create', 'method', 'pay-credit', 'pay-debit', 'pay-nupay', 'confirm'],
+      },
+      payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b> for the card and <b>123.456.789-09</b> for the CPF.',
+    },
+
+    mx: {
+      id: 'mx',
+      name: 'Mexico',
+      available: false, // no specs yet
+    },
+  };
+  CP.REGION_ORDER = ['us', 'br', 'mx'];
 
   CP.RAILS = [
     { label: 'Live sports and news', items: ['Live Sports', 'Live News'] },

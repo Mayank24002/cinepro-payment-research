@@ -11,7 +11,10 @@
 
   /* ------------------------------------------------------------------ helpers */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => '$' + n.toFixed(2);
+  // Region (country) drives currency, prices, payment methods and which screens each flow has
+  const regionOf = (id) => (CP.REGIONS[id] && CP.REGIONS[id].available ? CP.REGIONS[id] : CP.REGIONS.us);
+  const REG = () => regionOf(S.region);
+  const money = (n) => REG().money(n);
   const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
   const setPath = (o, p, v) => {
     const ks = p.split('.');
@@ -31,6 +34,7 @@
     lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.2 10.5V8a3.8 3.8 0 017.6 0v2.5"/>',
     close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10"/>',
+    audio: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>',
     tap: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><circle cx="12" cy="11" r="3.2"/><circle cx="12" cy="11" r="6"/>',
   };
   const icon = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
@@ -52,29 +56,34 @@
   };
   const BRANDS4 = ['amex', 'mastercard', 'maestro', 'banco'];
   const BRANDS5 = BRANDS4.concat('cb');
+  const BRANDS_BR = ['discover', 'elo', 'jcb', 'maestro', 'mastercard', 'visa'];
   const brandRow = (list) =>
     `<div class="brands" aria-hidden="true">${list.map((b) => `<img src="assets/brand/card-${b}.svg" alt="">`).join('')}</div>`;
 
   /* ------------------------------------------------------------------ state */
   const KEY = 'cp_state_v1';
   const TEST = { email: 'andrewcustomer@email.com', password: 'Passw0rd-demo1', first: 'Andrew', last: 'Customer' };
-  const TEST_CARD = { name: 'Alex', number: '4012 0010 3714 1112', exp: '02/29', cvv: '244', zip: '32003', state: 'FL' };
+  const TEST_CARD = { name: 'Alex', number: '4012 0010 3714 1112', exp: '02/29', cvv: '244', zip: '32003', state: 'FL', cpf: '123.456.789-09' };
+  const blankCard = () => ({ name: '', number: '', exp: '', cvv: '', zip: '', state: '', cpf: '' });
 
-  function freshState(flow) {
+  function freshState(flow, region) {
     const s = {
       flow: flow || null,
+      region: regionOf(region).id,
+      countryChosen: !!flow, // the menu shows the country picker until a country has been chosen
       planTab: 'monthly',
       planId: null,
       addon: false,
       billing: 'monthly',
       email: '', email2: '', password: '', first: '', last: '',
-      card: { name: '', number: '', exp: '', cvv: '', zip: '', state: '' },
+      card: blankCard(),
       wallet: { zip: '', state: '' },
+      nupay: { kind: 'credit', cpf: '' },
       openMethod: null,
       dueOpen: false,
       tip: null,
       errors: {},
-      sheet: null, // null | 'apple' | 'paypal' | 'processing'
+      sheet: null, // null | 'apple' | 'paypal' | 'processing' | 'nupay'
       paypalEmail: '',
       pendingMethod: null,
       returnTo: null,
@@ -85,18 +94,25 @@
     return s;
   }
   let S = (function () {
-    // Merge over defaults so a session saved by an older version never leaves a field undefined
+    // A ?region= link always wins; otherwise carry on with the region saved for this tab.
+    // Merge over defaults so a session saved by an older version never leaves a field undefined.
+    const wanted = params.get('region') ? params.get('region').toLowerCase() : null;
+    const wantedOk = wanted && CP.REGIONS[wanted] && CP.REGIONS[wanted].available ? wanted : null;
     try {
       const saved = JSON.parse(sessionStorage.getItem(KEY));
-      return saved ? Object.assign(freshState(), saved) : freshState();
-    } catch (e) { return freshState(); }
+      if (saved && (!wantedOk || wantedOk === saved.region)) return Object.assign(freshState(null, saved.region), saved);
+    } catch (e) { /* fall through */ }
+    const s = freshState(null, wantedOk || 'us');
+    if (wantedOk) s.countryChosen = true;
+    return s;
   })();
   // Never persist passwords or card details, even in sessionStorage.
   const save = () => {
     try {
       const copy = JSON.parse(JSON.stringify(S));
       copy.password = '';
-      copy.card = { name: '', number: '', exp: '', cvv: '', zip: '', state: '' };
+      copy.card = blankCard();
+      copy.nupay = { kind: (S.nupay && S.nupay.kind) || 'credit', cpf: '' };
       copy.paypalEmail = '';
       copy.errors = {};
       copy.sheet = null;
@@ -105,34 +121,60 @@
   };
 
   /* ------------------------------------------------------------------ pricing */
-  function allPlans() { return CP.PLANS.bundles.concat(CP.PLANS.plans); }
-  function currentPlan() { return allPlans().find((p) => p.id === S.planId) || CP.PLANS.plans[1]; }
+  const round2 = (n) => Math.round(n * 100) / 100;
+  function allPlans() { return REG().bundles.concat(REG().plans); }
+  function currentPlan() { return allPlans().find((p) => p.id === S.planId) || REG().plans[REG().defaultPlanIndex]; }
   const isYearly = () => S.billing === 'yearly';
-  const cyc = () => (isYearly() ? 'year' : 'month');
-  const cycPrice = (monthly) => (isYearly() ? CP.yearly(monthly) : monthly);
-  function calc() {
+  const instN = () => REG().installments;               // 12 in Brazil (yearly = monthly installments), 0 = yearly paid up front
+  const isInst = () => isYearly() && instN() > 0;
+  const cyc = () => (isYearly() && !instN() ? 'year' : 'month');
+  const pre = () => (isInst() ? instN() + 'x ' : '');   // "12x " in front of an installment price
+  // Price shown for one plan in a billing cycle: monthly price, yearly price, or one installment
+  const planCyclePrice = (plan, yearly) => (!yearly ? plan.monthly : instN() ? plan.installment : CP.yearly(plan.monthly));
+    function calc() {
     const plan = currentPlan();
-    const planPrice = cycPrice(plan.monthly);
-    const addonPrice = S.addon ? cycPrice(CP.ADDON.monthly) : 0;
-    const due = Math.round((planPrice + addonPrice) * 100) / 100;
-    // Yearly saving = 12 months at the monthly price minus the yearly price actually charged
-    const monthlyTotal = plan.monthly + (S.addon ? CP.ADDON.monthly : 0);
-    const saved = isYearly() ? Math.max(0, Math.round((monthlyTotal * 12 - due) * 100) / 100) : 0;
-    return { plan, planPrice, addonPrice, due, saved };
+    const addon = REG().addon && S.addon ? REG().addon : null;
+    const planPrice = planCyclePrice(plan, isYearly());
+    const addonPrice = addon ? (isYearly() ? CP.yearly(addon.monthly) : addon.monthly) : 0;
+    const due = round2(planPrice + addonPrice); // with installments this is the first installment
+    const yearlyTotal = isYearly() ? (instN() ? plan.yearlyTotal : due) : null;
+    // Yearly saving = 12 months at the monthly price minus what the year actually costs
+    const monthlyTotal = plan.monthly + (addon ? addon.monthly : 0);
+    const saved = isYearly() ? Math.max(0, round2(monthlyTotal * 12 - yearlyTotal)) : 0;
+    return { plan, addon, planPrice, addonPrice, due, yearlyTotal, saved };
   }
   const savedTag = () => {
     const c = calc();
     return isYearly() && c.saved > 0 ? `<span class="saved-tag">Saved ${money(c.saved)}</span>` : '';
   };
-  const dueLabel = () => currentPlan().short + (S.addon ? ' + ' + CP.ADDON.name : '');
+  const dueLabel = () => { const c = calc(); return c.plan.short + (c.addon ? ' + ' + c.addon.name : ''); };
+  // "12-month commitment. Interest-free. Total annual price: R$418,80."
+  const commitNote = () => (isInst() ? `${instN()}-month commitment. Interest-free. Total annual price: ${money(calc().yearlyTotal)}.` : '');
   const renewal = () => {
     const c = calc();
+    const tax = REG().taxNote;
+    if (instN()) {
+      return isYearly()
+        ? `each year at the then-current yearly price (now ${instN()}x ${money(c.due)}/month, total annual price ${money(c.yearlyTotal)}${tax})`
+        : `each month at the then-current monthly price (now ${money(c.due)}/month${tax})`;
+    }
     return isYearly()
-      ? `each year at the then-current yearly price (now ${money(c.due)}/year, plus applicable tax)`
-      : `each month at the then-current monthly price (now ${money(c.due)}/month, plus applicable tax)`;
+      ? `each year at the then-current yearly price (now ${money(c.due)}/year${tax})`
+      : `each month at the then-current monthly price (now ${money(c.due)}/month${tax})`;
   };
-  const legalShort = () => `By selecting “Pay Now,” you agree that your subscription will automatically renew ${renewal()} on a recurring basis until you cancel.`;
+  // lead: 'Pay' for payment screens, 'Continue' for the review screen
+  const legalCore = (lead) => {
+    const l = lead === 'Continue' ? 'By continuing,' : 'By selecting “Pay Now,”';
+    const tail = instN() ? ' on a recurring basis unless you cancel before your next billing period.' : ' on a recurring basis until you cancel.';
+    return `${l} you agree that your subscription will automatically renew ${renewal()}${tail}`;
+  };
+  const legalShort = () => legalCore('Pay');
   const legalLong = () => `${legalShort()} To cancel, go to Settings &gt; Subscription. If you cancel before a renewal, you’ll have access until the next billing period.`;
+  // Brazil: card screens show the long wording, as in the design
+  const legalCard = () => (instN() ? legalLong() : legalShort());
+  const nupayLegal = (variant) => variant === 'page'
+    ? `<span class="legal__small">If your NuPay credit or debit account is unavailable for this or any future subscription payments, CinePro may switch to the available account on file to process payment.</span> By selecting “Pay Now” you agree that your subscription will automatically renew ${renewal()} on a recurring basis until you cancel. To cancel, go to Settings &gt; Subscription.`
+    : `<span class="legal__small">If you do not have sufficient funds in your selected account for this or future payments, NuPay will switch to your credit or debit account on file.</span><br><b>By selecting “Pay Now”, you accept our Terms of Use. You agree to immediate performance of the agreement and you hereby agree that there is no right of withdrawal once the agreement has been performed.</b>`;
 
   /* ------------------------------------------------------------------ shared building blocks */
   function header(right) {
@@ -203,17 +245,19 @@
     </div>`;
   }
 
+  const cpfField = (bind) => field({ bind, label: 'CPF', inputmode: 'numeric', fmt: 'cpf', maxlength: 14 });
+
   const cardFields = (cvvLabel) => `
     ${field({ bind: 'card.name', label: 'Name on Card', autocomplete: 'cc-name' })}
     ${field({ bind: 'card.number', label: 'Card Number', autocomplete: 'cc-number', inputmode: 'numeric', fmt: 'card', maxlength: 23 })}
     <div class="field-pair">
       ${field({ bind: 'card.exp', label: 'Expiration Date', placeholder: 'MM/YY', autocomplete: 'cc-exp', inputmode: 'numeric', fmt: 'exp', maxlength: 5 })}
-      ${field({ bind: 'card.cvv', label: cvvLabel || 'CVV', autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
+      ${field({ bind: 'card.cvv', label: cvvLabel || (REG().idField === 'cpf' ? 'Security Code (CVV)' : 'CVV'), autocomplete: 'cc-csc', inputmode: 'numeric', fmt: 'cvv', maxlength: 4, info: 'cvv' })}
     </div>
-    <div class="field-pair">
+    ${REG().idField === 'cpf' ? cpfField('card.cpf') : `<div class="field-pair">
       ${field({ bind: 'card.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
       ${stateSelect('card.state', 'State')}
-    </div>`;
+    </div>`}`;
 
   const walletFields = () => `
     <div class="field-pair">
@@ -230,22 +274,47 @@
     const edit = (action, key) => (editable ? `<button type="button" class="link-btn" data-action="${action}" data-label="Edit ${key}">Edit</button>` : '');
     return `<div class="sum-block">
         <div class="sum-head"><h2>Your Plan</h2>${edit('edit-plan', 'plan')}</div>
-        <div class="sum-row"><span>${esc(c.plan.name)}</span><span><b>${money(c.planPrice)}</b> /${cyc()}</span></div>
+        <div class="sum-row"><span>${esc(c.plan.name)}</span><span>${pre()}<b>${money(c.planPrice)}</b> /${cyc()}</span></div>
+        ${isInst() ? `<p class="fine fine--commit">${commitNote()}</p>` : ''}
       </div>
-      ${S.addon ? `<div class="sum-block">
+      ${c.addon ? `<div class="sum-block">
         <div class="sum-head"><h2>Your Add-Ons</h2>${edit('edit-addon', 'add-ons')}</div>
-        <div class="sum-row"><span>${CP.ADDON.name}</span><span><b>${money(c.addonPrice)}</b> /${cyc()}</span></div>
+        <div class="sum-row"><span>${c.addon.name}</span><span><b>${money(c.addonPrice)}</b> /${cyc()}</span></div>
       </div>` : ''}`;
   }
 
   /* ------------------------------------------------------------------ screens */
   const SCREENS = {};
 
-  /* ---- menu (the research entry point from Figma "01MAIN") ---- */
-  SCREENS.menu = () => `
+  /* ---- menu (the research entry point from Figma "01MAIN"): country first, then the flows ---- */
+  const researchLogo = '<span class="research-logo" role="img" aria-label="CinePro"><img src="assets/menu/research-logo.png" alt=""></span>';
+
+  function countryPicker() {
+    return `<div class="page page--menu">
+      <main class="main main--menu main--country">
+        ${researchLogo}
+        <div class="country">
+          <h1 class="country__title" tabindex="-1">Select Country</h1>
+          <div class="menu-buttons">
+            ${CP.REGION_ORDER.map((id) => {
+              const r = CP.REGIONS[id];
+              return r.available
+                ? `<button type="button" class="menu-btn" data-action="select-country" data-region="${id}" data-label="country: ${esc(r.name)}">${esc(r.name)}</button>`
+                : `<button type="button" class="menu-btn menu-btn--off" aria-disabled="true" data-action="country-unavailable" data-label="country: ${esc(r.name)} (not available)">${esc(r.name)}<small>Coming soon</small></button>`;
+            }).join('')}
+          </div>
+        </div>
+      </main>
+    </div>`;
+  }
+
+  SCREENS.menu = () => {
+    if (!S.countryChosen) return countryPicker();
+    const r = REG();
+    return `
     <div class="page page--menu">
       <main class="main main--menu">
-        <span class="research-logo" role="img" aria-label="CinePro"><img src="assets/menu/research-logo.png" alt=""></span>
+        ${researchLogo}
         <div class="menu-intro">
           <img class="tap-icon" src="assets/menu/tap.svg" alt="" width="40" height="48">
           <h1 class="menu-title" tabindex="-1">How to use this prototype</h1>
@@ -253,7 +322,7 @@
             <ul class="menu-list">
               <li><b>Lost or stuck?</b> Tap the CinePro logo at any point to come back to this menu.</li>
               <li>Creating an account: You don’t need a real email. Any made-up address works, like <b>test@example.com.</b></li>
-              <li><b>Payment:</b> You don’t need a real card. Enter any numbers, like <b>4242 4242 4242 4242</b>.</li>
+              <li><b>Payment:</b> You don’t need a real card. ${r.payTip}</li>
             </ul>
             <p class="menu-note"><span aria-hidden="true">🔒</span> This is a prototype, so nothing you enter is saved. We record which screens you visit and what you tap, to improve the design.</p>
           </div>
@@ -261,8 +330,10 @@
         <div class="menu-buttons">
           ${Object.values(CP.FLOWS).map((f) => `<button type="button" class="menu-btn" data-action="start-flow" data-flow="${f.id}" data-label="${f.label}">${f.label}</button>`).join('')}
         </div>
+        <p class="menu-country">Country: <b>${esc(r.name)}</b> · <button type="button" class="link-btn link-btn--inline" data-action="change-country" data-label="Change country">Change</button></p>
       </main>
     </div>`;
+  };
 
   /* ---- home ---- */
   SCREENS.home = () => `
@@ -277,17 +348,17 @@
         <div class="offers">
           <section class="offer" aria-label="Cinepro plans">
             <div class="offer__logo">${IMG.logo}</div>
-            <p class="offer__from">Plans start at<br><span class="offer__price">$9.99</span> <span class="offer__per">/month</span></p>
+            <p class="offer__from">Plans start at<br><span class="offer__price">${money(Math.min(...REG().plans.map((p) => p.monthly)))}</span> <span class="offer__per">/month</span></p>
             <button type="button" class="btn btn--sm" data-action="home-cta" data-tab="monthly" data-label="Sign Up Now">Sign Up Now</button>
           </section>
-          <section class="offer" aria-label="Bundle">
+          ${REG().homeOffers ? `<section class="offer" aria-label="Bundle">
             <div class="offer__logo offer__logo--bundle"><img src="assets/brand/reel-plus.svg" alt="Reel+"> ${IMG.logo}</div>
             <p class="offer__from">Plans start at<br><span class="offer__price">$20.99</span> <span class="offer__per">/month</span></p>
             <button type="button" class="btn btn--sm btn--quiet" data-action="home-cta" data-tab="bundles" data-label="Get the Bundle">Get the Bundle</button>
-          </section>
+          </section>` : ''}
         </div>
-        <p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>
-        <p class="legal legal--home">By signing up for this bundle, Cinepro will share your email address &amp; subscription details with Reel+ for eligibility, marketing, and other purposes. For more info about your choices, see the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Center">Privacy Center</button></p>
+        ${REG().homeOffers ? `<p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>` : `<p class="legal legal--home">Available in Brazil. Must be 18+. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Cinepro is subject to the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. Cinepro ©2026 Home Box Office, Inc.</p>`}
+        ${REG().homeOffers ? `<p class="legal legal--home">By signing up for this bundle, Cinepro will share your email address &amp; subscription details with Reel+ for eligibility, marketing, and other purposes. For more info about your choices, see the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Center">Privacy Center</button></p>` : ''}
         <section class="rails" aria-label="Featured">
           <h2 class="rails__lead">Iconic series, hit movies, fresh originals, family favorites, breaking news, and live sports and news.</h2>
           <div class="rails__rows">${CP.RAILS.map((r) => `<div class="rail"><h3>${esc(r.label)}</h3><div class="rail__row">${r.items.map((i) => `<div class="tile"><div class="tile__img"></div><span>${esc(i)}</span></div>`).join('')}</div></div>`).join('')}</div>
@@ -299,15 +370,18 @@
   /* ---- plans ---- */
   function planCard(p, tab) {
     const selected = S.planId === p.id;
-    const price = tab === 'yearly' ? CP.yearly(p.monthly) : p.monthly;
-    const per = tab === 'yearly' ? 'year' : 'month';
+    const yearly = tab === 'yearly';
+    const inst = yearly && instN() > 0;
+    const price = planCyclePrice(p, yearly);
+    const per = yearly && !instN() ? 'year' : 'month';
     return `<button type="button" class="plan-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="select-plan" data-id="${p.id}" data-label="plan: ${esc(p.name)}">
       ${p.badge ? `<span class="badge-commerce">${esc(p.badge)}</span>` : ''}
       <span class="plan-card__info" aria-hidden="true">${icon('info')}</span>
       <span class="plan-card__body">
         ${p.kind === 'bundle' ? `<span class="bundle-logo"><img src="assets/brand/reel-plus.svg" alt="Reel+"> ${IMG.logo}</span>` : ''}
         <span class="plan-card__name">${esc(p.name)}</span>
-        <span class="plan-card__price"><b>${money(price)}</b> <span>/${per}</span></span>
+        <span class="plan-card__price">${inst ? instN() + 'x ' : ''}<b>${money(price)}</b> <span>/${per}</span></span>
+        ${inst ? `<span class="plan-card__note">${instN()}-month commitment. Interest-free. Total annual price: ${money(p.yearlyTotal)}.</span>` : ''}
         <span class="plan-card__bullets">${p.bullets.map(([ic, t]) => `<span class="bullet">${icon(ic)}<span>${esc(t)}</span></span>`).join('')}</span>
         ${p.thumbs ? `<span class="thumbs" aria-hidden="true"><i></i><i></i><i></i><i></i></span>` : ''}
       </span>
@@ -315,22 +389,23 @@
   }
 
   SCREENS.plans = () => {
-    const tab = S.planTab;
-    const list = tab === 'bundles' ? CP.PLANS.bundles : CP.PLANS.plans;
-    const tabBtn = (id, label, extra) => `<button type="button" role="tab" class="tab${tab === id ? ' is-active' : ''}" aria-selected="${tab === id}" data-action="plan-tab" data-tab="${id}" data-label="tab: ${label}">${label}${extra || ''}</button>`;
+    const r = REG();
+    const tab = r.tabs.some((t) => t.id === S.planTab) ? S.planTab : 'monthly';
+    const list = tab === 'bundles' ? r.bundles : r.plans;
+    const tabBtn = (t) => `<button type="button" role="tab" class="tab${tab === t.id ? ' is-active' : ''}" aria-selected="${tab === t.id}" data-action="plan-tab" data-tab="${t.id}" data-label="tab: ${esc(t.label)}">${esc(t.label)}${t.badge ? `<span class="badge-mini">${esc(t.badge)}</span>` : ''}</button>`;
     return `<div class="page page--plans">
       ${header()}
       <main class="main main--wide">
-        ${titleBlock('Choose Your Plan', 'Start by selecting the plan that’s right for you.')}
+        ${titleBlock('Choose Your Plan', r.plansSubtitle)}
         <div class="tabs" role="tablist" aria-label="Billing options">
-          ${tabBtn('bundles', 'Bundles')}${tabBtn('monthly', 'Monthly')}${tabBtn('yearly', 'Yearly', '<span class="badge-mini">Save up to 16%</span>')}
+          ${r.tabs.map(tabBtn).join('')}
         </div>
         <div class="plan-grid plan-grid--${list.length}" role="radiogroup" aria-label="Plans">${list.map((p) => planCard(p, tab)).join('')}</div>
-        <p class="student">Student? <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Student discount">Get the Cinepro Student Discount</button></p>
+        ${r.studentLink ? `<p class="student">Student? <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Student discount">Get the Cinepro Student Discount</button></p>` : ''}
       </main>
       ${S.planId ? `<div class="sticky-bar">
         <div class="sticky-bar__inner">
-          <p class="fine">Ads served on select live &amp; linear content in Standard plans. Sports on Cinepro included for limited time with select games &amp; blackouts. On Ultimate, download limits apply. See <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button></p>
+          <p class="fine">${r.plansNote} <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button></p>
           <button type="button" class="btn" data-action="plans-continue" data-label="Continue">Continue</button>
         </div></div>` : ''}
       ${footer()}
@@ -361,7 +436,7 @@
           <span class="addon-card__head">
             <span class="checkbox${on ? ' is-on' : ''}" aria-hidden="true">${icon('check')}</span>
             <span class="addon-card__name">${CP.ADDON.name}</span>
-            <span class="addon-card__price"><b>${money(cycPrice(CP.ADDON.monthly))}</b> /${cyc()}</span>
+            <span class="addon-card__price"><b>${money(isYearly() ? CP.yearly(CP.ADDON.monthly) : CP.ADDON.monthly)}</b> /${cyc()}</span>
           </span>
           <span class="plan-card__bullets">${bullets.map((t) => `<span class="bullet">${icon('check')}<span>${esc(t)}</span></span>`).join('')}</span>
           <span class="fine">Add up to 1 Extra Member to your base plan. Extra Members must be 18+ and reside in the same country as the base plan subscriber. Only adult profiles can be transferred to Extra Members.</span>
@@ -414,13 +489,15 @@
     const open = S.dueOpen;
     return `<section class="card card--due" aria-label="Billing">
       <div class="due-save"><h2>Save 20%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
-      <p class="due-save__note">By paying for 12 months upfront today.</p>
+      <p class="due-save__note">${isInst() || instN() ? `Pay in ${instN()} interest-free monthly installments.` : 'By paying for 12 months upfront today.'}</p>
       <hr class="rule">
       ${opts.collapsible
         ? `<button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${open}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span></button>
            <p class="due-sub">${esc(dueLabel())}</p>
+           ${isInst() ? `<p class="due-sub">${instN()}x ${money(c.due)}/month · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
            ${open ? `<div class="due-detail">${planRows(true)}<hr class="rule"><div class="sum-row sum-row--total"><span>Total</span><b>${money(c.due)}</b></div></div>` : ''}`
         : `<div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
+           ${isInst() ? `<p class="fine">${instN()}x ${money(c.due)}/month · ${commitNote()}</p>` : ''}
            <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>`}
     </section>`;
   }
@@ -438,7 +515,7 @@
       </main>
       <div class="sticky-bar sticky-bar--solid">
         <div class="sticky-bar__inner">
-          <p class="fine">By continuing, you agree that your subscription will automatically renew ${renewal()} on a recurring basis until you cancel.</p>
+          <p class="fine">${legalCore('Continue')}</p>
           <button type="button" class="btn" data-action="review-continue" data-label="Continue to Payment">Continue to Payment</button>
         </div>
       </div>
@@ -459,27 +536,57 @@
 
   SCREENS.pay = () => (S.flow === 'a' ? payA() : payB());
 
+  /* ---- Brazil payment methods (NuPay, credit card, debit card), shared by Flow A, B and C ---- */
+  const nupayKinds = () => ['credit', 'debit'].map((k) => {
+    const on = (S.nupay && S.nupay.kind) === k;
+    return `<button type="button" class="radio" role="radio" aria-checked="${on}" data-action="nupay-kind" data-value="${k}" data-label="NuPay: ${k}" data-key="nupay-${k}">
+      <img src="assets/brand/radio-${on ? 'on' : 'off'}.svg" alt="" width="20" height="20"><span>${k === 'credit' ? 'Credit' : 'Debit'}</span></button>`;
+  }).join('');
+  const nupayBtnLogo = '<img class="nupay-logo" src="assets/brand/nupay-btn-logo.svg" alt="NuPay" height="20">';
+  const nupayIntro = () => `<p class="acc__lead">Use your Nubank account to set up recurring, automatic payments with NuPay.</p>
+    <ol class="acc__steps"><li>Enter your CPF to get started</li><li>View payment options (vary by plan)</li><li>Authorize and pay with NuPay</li></ol>
+    <div class="radio-row" role="radiogroup" aria-label="NuPay account type">${nupayKinds()}</div>`;
+  const payNupayBtn = '<button type="button" class="btn btn--block btn--nupay" data-action="pay-nupay" data-label="Pay Now (NuPay)"><span>Pay Now</span>' + nupayBtnLogo + '</button>';
+  const payCardBtn = (m) => `<button type="button" class="btn btn--block" data-action="pay-card" data-method="${m}" data-label="Pay Now (${m} card)">Pay Now</button>`;
+
+  function brBody(id) {
+    if (id === 'nupay') {
+      return `${nupayIntro()}<div class="acc__form">${cpfField('nupay.cpf')}</div>
+        <p class="legal legal--pay">${nupayLegal('acc')}</p>${payNupayBtn}`;
+    }
+    return `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields()}</div>
+      <p class="legal legal--pay">${legalCard()}</p>${payCardBtn(id)}
+      <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
+  }
+  const brAccordions = () => `<div class="acc-list">
+      ${accordion('nupay', 'NuPay', 'badge-nupay', brBody('nupay'))}
+      ${accordion('credit', 'Credit Card', 'badge-card', brBody('credit'))}
+      ${accordion('debit', 'Debit Card', 'badge-card', brBody('debit'))}
+    </div>`;
+
   function payA() {
     const c = calc();
+    const br = REG().idField === 'cpf';
     const bill = (id, label, price, per, badge) => {
       const sel = S.billing === id;
       return `<button type="button" class="bill-card${sel ? ' is-selected' : ''}" role="radio" aria-checked="${sel}" data-action="billing" data-value="${id}" data-label="billing: ${label}">
         ${badge ? `<span class="badge-commerce badge-commerce--right">${badge}</span>` : ''}
         <img src="assets/brand/radio-${sel ? 'on' : 'off'}.svg" alt="" width="26" height="26">
-        <span><b>${label}</b><br><span class="bill-card__price">${money(price)} /${per}</span></span>
+        <span><b>${label}</b><br><span class="bill-card__price">${id === 'yearly' && instN() ? instN() + 'x ' : ''}${money(price)} /${per}</span></span>
       </button>`;
     };
     const card = `${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>
       <p class="legal legal--pay">${legalShort()}</p>
       <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
       <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
+    const plan = c.plan;
     return `<div class="page page--pay">
       ${header()}
       <main class="main">
-        ${titleBlock('Choose How to Pay', 'You can change your payment method any time.')}
+        ${titleBlock('Choose How to Pay', REG().payTitle)}
         <div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
-          ${bill('monthly', 'Monthly', c.plan.monthly, 'month')}
-          ${bill('yearly', 'Yearly', CP.yearly(c.plan.monthly), 'year', 'SAVE 20%')}
+          ${bill('monthly', 'Monthly', plan.monthly, 'month')}
+          ${bill('yearly', 'Yearly', planCyclePrice(plan, true), instN() ? 'month' : 'year', 'SAVE 20%')}
         </div>
         <section class="card card--summary" aria-label="Order summary">
           ${planRows(true)}
@@ -489,13 +596,13 @@
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
-        <section class="card card--wallets" aria-label="Quick pay">
+        ${br ? brAccordions() : `<section class="card card--wallets" aria-label="Quick pay">
           <button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
           <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>
         </section>
         <div class="acc-list">
           ${accordion('card', 'Credit or Debit Card', 'badge-card', card)}
-        </div>
+        </div>`}
       </main>
       ${footer()}
     </div>`;
@@ -504,19 +611,21 @@
   /* ---- Flow B: wallets first, card accordion ---- */
   function payB() {
     const c = calc();
+    const br = REG().idField === 'cpf';
     const open = S.openMethod === 'card';
     const dueOpen = S.dueOpen;
     return `<div class="page page--pay">
       ${header()}
       <main class="main">
-        ${titleBlock('Choose How to Pay', 'You can change your payment method any time.')}
+        ${titleBlock('Choose How to Pay', REG().payTitle)}
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
         <section class="card card--due card--due-compact" aria-label="Order summary">
           <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
           <p class="due-sub">${esc(dueLabel())}</p>
+          ${isInst() && !dueOpen ? `<p class="due-sub">${instN()}x ${money(c.due)}/month · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
           ${dueOpen ? `<div class="due-detail">${planRows(true)}</div>` : ''}
         </section>
-        <section class="card card--wallets" aria-label="Express checkout">
+        ${br ? brAccordions() : `<section class="card card--wallets" aria-label="Express checkout">
           <button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
           <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>
         </section>
@@ -531,27 +640,34 @@
               <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
               <p class="encrypted">${icon('lock')} Your payment is encrypted.</p></div>` : ''}
           </section>
-        </div>
+        </div>`}
       </main>
       ${footer()}
     </div>`;
   }
 
   /* ---- Flow C: method picker + dedicated pages ---- */
-  SCREENS.method = () => `
+  SCREENS.method = () => {
+    const br = REG().idField === 'cpf';
+    return `
     <div class="page page--pay">
       ${header()}
       <main class="main">
-        ${titleBlock('Choose How to Pay', 'You can change your payment method any time.')}
+        ${titleBlock('Choose How to Pay', REG().payTitle)}
         <p class="secure">Secure Checkout ${IMG.shield}</p>
-        <section class="card card--wallets" aria-label="Payment methods">
+        ${br ? `<section class="card card--wallets" aria-label="Payment methods">
+          <button type="button" class="btn btn--nupay-pick" data-action="choose-method" data-method="nupay" data-label="NuPay"><span>NuPay</span>${nupayBtnLogo}</button>
+          <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="credit" data-label="Credit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit Card</button>
+          <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="debit" data-label="Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Debit Card</button>
+        </section>` : `<section class="card card--wallets" aria-label="Payment methods">
           <button type="button" class="btn btn--apple" data-action="choose-method" data-method="apple" data-label="Apple Pay">${IMG.apple}</button>
           <button type="button" class="btn btn--paypal" data-action="choose-method" data-method="paypal" data-label="PayPal">${IMG.paypal}</button>
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="card" data-label="Credit or Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit or Debit Card</button>
-        </section>
+        </section>`}
       </main>
       ${footer()}
     </div>`;
+  };
 
   function payPage(title, inner, opts) {
     return `<div class="page page--pay">
@@ -577,6 +693,18 @@
     `${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>`,
     { legal: legalShort(), encrypted: true, button: '<button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>' });
 
+  SCREENS['pay-credit'] = () => payPage('Credit Card',
+    `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields()}</div>`,
+    { legal: legalCard(), encrypted: true, button: payCardBtn('credit') });
+
+  SCREENS['pay-debit'] = () => payPage('Debit Card',
+    `${brandRow(BRANDS_BR)}<div class="acc__form">${cardFields('CVV')}</div>`,
+    { legal: legalCard(), encrypted: true, button: payCardBtn('debit') });
+
+  SCREENS['pay-nupay'] = () => payPage('NuPay',
+    `${nupayIntro()}<div class="acc__form">${cpfField('nupay.cpf')}</div>`,
+    { legal: nupayLegal('page'), button: payNupayBtn });
+
   SCREENS['pay-apple'] = () => payPage('Apple Pay',
     `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
     { legal: legalLong(), button: '<button type="button" class="btn btn--block" data-action="pay-wallet" data-method="apple" data-label="Pay Now (Apple Pay)">Pay Now</button>' });
@@ -597,7 +725,7 @@
         <dl class="confirm-list">
           <dt>Sign in with:</dt><dd>${esc(S.email || TEST.email)}</dd>
           <dt>Your base plan:</dt><dd><span class="pill">${esc(c.plan.short)} (${per})</span></dd>
-          ${S.addon ? `<dt>Your add-ons:</dt><dd><span class="pill">${CP.ADDON.name} (${per})</span></dd>` : ''}
+          ${c.addon ? `<dt>Your add-ons:</dt><dd><span class="pill">${c.addon.name} (${per})</span></dd>` : ''}
           <dd class="confirm-by"><b>Subscribed through Cinepro, LLC</b></dd>
         </dl>
         <button type="button" class="btn btn--confirm" data-action="finish" data-label="Start Streaming">Start Streaming</button>
@@ -622,6 +750,18 @@
     if (S.sheet === 'processing') {
       return `<div class="scrim scrim--processing" role="alertdialog" aria-live="assertive" aria-label="Processing payment">
         <div class="processing"><span class="spinner" aria-hidden="true"></span><p>Processing payment…</p></div></div>`;
+    }
+    if (S.sheet === 'nupay') {
+      return `<div class="scrim scrim--nupay" role="alertdialog" aria-live="assertive" aria-label="Authorize payments with NuPay">
+        <div class="nupay-auth">
+          <div class="nupay-auth__art" aria-hidden="true">
+            <img class="nupay-auth__laptop" src="assets/nupay/laptop.svg" alt="">
+            <img class="nupay-auth__token" src="assets/nupay/token.svg" alt="">
+            <img class="nupay-auth__phone" src="assets/nupay/phone.svg" alt="">
+          </div>
+          <h1 class="nupay-auth__title">Authorize Payments with NuPay</h1>
+          <p class="nupay-auth__text">Open your Nubank app to set up payments for CinePro</p>
+        </div></div>`;
     }
     if (S.sheet === 'apple') {
       const c = calc();
@@ -700,12 +840,12 @@
       startFlow(pf.toLowerCase(), true);
       return;
     }
-    const flow = CP.FLOWS[h.flow];
-    if (!flow.screens.includes(h.screen) && h.screen !== 'done') {
+    const screens = REG().flowScreens[h.flow];
+    if (!screens.includes(h.screen) && h.screen !== 'done') {
       location.replace(`#/${h.flow}/home`);
       return;
     }
-    if (S.flow !== h.flow) { S = freshState(h.flow); R.setFlow(h.flow); }
+    if (S.flow !== h.flow) { S = freshState(h.flow, S.region); R.setFlow(h.flow); }
     current = h;
     S.sheet = null;
     draw(true);
@@ -714,11 +854,12 @@
   function go(screen) { location.hash = `#/${S.flow}/${screen}`; }
 
   function startFlow(flow, replace) {
-    S = freshState(flow);
+    S = freshState(flow, S.region);
+    R.region = S.region;
     R.setFlow(flow);
     R.restart();
     R.screen = 'menu';
-    R.log('flow_start', { label: 'Flow ' + flow.toUpperCase(), detail: `${window.innerWidth < 640 ? 'mobile' : window.innerWidth < 900 ? 'tablet' : 'desktop'} ${window.innerWidth}x${window.innerHeight}` });
+    R.log('flow_start', { label: 'Flow ' + flow.toUpperCase(), detail: `${S.region} · ${window.innerWidth < 640 ? 'mobile' : window.innerWidth < 900 ? 'tablet' : 'desktop'} ${window.innerWidth}x${window.innerHeight}` });
     save();
     // Changing the hash fires `hashchange`, which renders the first screen.
     const target = `#/${flow}/home`;
@@ -745,6 +886,7 @@
     if (!render) return;
     const y = window.scrollY;
     const activeKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
+    R.region = S.region;
     appEl.innerHTML = render();
     syncStickyBar();
     document.body.dataset.screen = current.screen;
@@ -785,6 +927,8 @@
       return m && +m[1] >= 1 && +m[1] <= 12 ? null : 'Enter a valid expiration date (MM/YY).';
     },
     'card.cvv': (v) => (digits(v).length >= 3 ? null : 'Enter your security code.'),
+    'card.cpf': (v) => (digits(v).length === 11 ? null : 'Enter your 11-digit CPF.'),
+    'nupay.cpf': (v) => (digits(v).length === 11 ? null : 'Enter your 11-digit CPF.'),
     'card.zip': (v) => (digits(v).length === 5 ? null : 'Enter a 5-digit ZIP code.'),
     'card.state': (v) => (v ? null : 'Select your state.'),
     'wallet.zip': (v) => (digits(v).length === 5 ? null : 'Enter a 5-digit ZIP code.'),
@@ -822,8 +966,25 @@
     processThen(() => go('confirm'));
   }
 
+  const PAY_SCREENS = ['review', 'pay', 'method', 'pay-card', 'pay-apple', 'pay-paypal', 'pay-credit', 'pay-debit', 'pay-nupay'];
+  function afterAddons() {
+    if (S.returnTo) { const r = S.returnTo; S.returnTo = null; go(r); } else go('start');
+  }
+
   const ACTIONS = {
     noop() { /* placeholder links: logged only */ },
+
+    /* country picker (first screen of the menu) */
+    'select-country'(el) {
+      const id = el.dataset.region;
+      R.log('country_select', { detail: id });
+      S = freshState(null, id);
+      S.countryChosen = true;
+      R.region = S.region;
+      draw(true);
+    },
+    'country-unavailable'() { /* greyed out: logged only */ },
+    'change-country'() { S.countryChosen = false; draw(true); },
 
     logo() {
       if (PARTICIPANT_MODE) { go('home'); return; }
@@ -842,14 +1003,15 @@
       S.billing = S.planTab === 'yearly' ? 'yearly' : 'monthly';
       draw(false);
     },
-    'plans-continue'() { go('addons'); },
+    // Brazil has no add-ons, so the plan step goes straight on to the next screen
+    'plans-continue'() { if (REG().addon) go('addons'); else afterAddons(); },
     // Edit links on later steps send people back and then return them to where they came from.
-    'edit-plan'() { if (['review', 'pay', 'method', 'pay-card', 'pay-apple', 'pay-paypal'].includes(current.screen)) S.returnTo = current.screen; go('plans'); },
-    'edit-addon'() { if (['review', 'pay', 'method', 'pay-card', 'pay-apple', 'pay-paypal'].includes(current.screen)) S.returnTo = current.screen; go('addons'); },
+    'edit-plan'() { if (PAY_SCREENS.includes(current.screen)) S.returnTo = current.screen; go('plans'); },
+    'edit-addon'() { if (PAY_SCREENS.includes(current.screen)) S.returnTo = current.screen; go('addons'); },
     'toggle-addon'() { S.addon = !S.addon; draw(false); },
     'addons-continue'() {
       R.log('addon_choice', { detail: S.addon ? 'Extra Member added' : 'no add-on' });
-      if (S.returnTo) { const r = S.returnTo; S.returnTo = null; go(r); } else go('start');
+      afterAddons();
     },
 
     tip(el) { S.tip = S.tip === el.dataset.tip ? null : el.dataset.tip; draw(false); },
@@ -882,13 +1044,24 @@
       const m = el.dataset.method;
       R.log('method_choose', { detail: m });
       S.errors = {};
-      go(m === 'card' ? 'pay-card' : m === 'apple' ? 'pay-apple' : 'pay-paypal');
+      go({ card: 'pay-card', apple: 'pay-apple', paypal: 'pay-paypal', nupay: 'pay-nupay', credit: 'pay-credit', debit: 'pay-debit' }[m]);
     },
     'go-back'() { S.errors = {}; go('method'); },
 
-    'pay-card'() {
-      if (!validate(['card.name', 'card.number', 'card.exp', 'card.cvv', 'card.zip', 'card.state'])) return;
-      pay('card');
+    'pay-card'(el) {
+      const br = REG().idField === 'cpf';
+      if (!validate(br ? ['card.name', 'card.number', 'card.exp', 'card.cvv', 'card.cpf'] : ['card.name', 'card.number', 'card.exp', 'card.cvv', 'card.zip', 'card.state'])) return;
+      pay(br && el && el.dataset.method ? el.dataset.method : 'card');
+    },
+
+    'nupay-kind'(el) { S.nupay.kind = el.dataset.value; draw(false); },
+    'pay-nupay'() {
+      if (!validate(['nupay.cpf'])) return;
+      R.log('payment_submitted', { detail: 'nupay ' + S.nupay.kind });
+      S.sheet = 'nupay';
+      renderOverlay();
+      // The "Authorize Payments with NuPay" hand-off to the Nubank app, then on to confirmation
+      setTimeout(() => { if (S.sheet === 'nupay') { S.sheet = null; renderOverlay(); go('confirm'); } }, 3500);
     },
     'pay-wallet'(el) {
       if (!validate(['wallet.zip', 'wallet.state'])) return;
@@ -953,6 +1126,8 @@
     exp: (v) => { const d = digits(v).slice(0, 4); return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; },
     cvv: (v) => digits(v).slice(0, 4),
     zip: (v) => digits(v).slice(0, 5),
+    // 123.456.789-09
+    cpf: (v) => { const d = digits(v).slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4'); },
   };
 
   function onInput(e) {
@@ -997,6 +1172,7 @@
       S.email = S.email2 = TEST.email; S.password = TEST.password; S.first = TEST.first; S.last = TEST.last;
       Object.assign(S.card, TEST_CARD);
       S.wallet = { zip: '32003', state: 'FL' };
+      S.nupay = { kind: (S.nupay && S.nupay.kind) || 'credit', cpf: TEST_CARD.cpf };
       S.paypalEmail = 'Andrew@gmail.com';
       S.errors = {};
       draw(false);
