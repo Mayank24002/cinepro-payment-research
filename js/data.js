@@ -156,7 +156,7 @@ window.CP = window.CP || {};
       tabs: [
         { id: 'bundles', label: 'Bundles' },
         { id: 'monthly', label: 'Monthly' },
-        { id: 'yearly', label: 'Yearly', badge: 'Save up to 16%' },
+        { id: 'yearly', label: 'Yearly', badge: 'Save 20%' },
       ],
       plansSubtitle: 'Start by selecting the plan that’s right for you.',
       bundles: CP.PLANS.bundles,
