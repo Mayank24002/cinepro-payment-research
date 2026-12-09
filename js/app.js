@@ -320,7 +320,7 @@
         <div class="country">
           <h1 class="country__title" tabindex="-1">Select Country</h1>
           <div class="menu-buttons">
-            ${CP.REGION_ORDER.map((id) => {
+            ${CP.REGION_ORDER.filter((id) => !CP.REGIONS[id].hidden).map((id) => {
               const r = CP.REGIONS[id];
               return r.available
                 ? `<button type="button" class="menu-btn" data-action="select-country" data-region="${id}" data-label="country: ${esc(r.name)}">${flag(id)}${esc(r.name)}</button>`
