@@ -321,7 +321,7 @@ window.CP = window.CP || {};
       tabs: [
         { id: 'bundles', label: 'Bundle' },
         { id: 'monthly', label: 'Monthly' },
-        { id: 'yearly', label: 'Yearly', badge: 'Save up to 42%' },
+        { id: 'yearly', label: 'Yearly', badge: 'Save 30%' },
       ],
       plansSubtitle: 'Start by selecting the plan that’s right for you.',
       bundles: [
@@ -379,6 +379,7 @@ window.CP = window.CP || {};
         yearly: 'Savings based on yearly price paid upfront v. monthly price paid over 1 year. Live content may contain ads. Download limits apply in certain content categories. See',
       },
       taxNote: ', applicable taxes included',
+      savePct: 30, // label shown for the yearly saving (tab badge and "Save N%" on the payment screens)
       cancelBefore: true, // legal text: "...unless you cancel before your next billing period"
       payTitle: 'You can change your payment method any time.',
       idField: 'none', // no ZIP / state

@@ -151,7 +151,7 @@
   // "12x R$34,90/month" or, with a monthly-only add-on, "12x R$34,90/month + TNT Sports R$59,90/month"
   const instLine = (c) => `${instN()}x ${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
   // "Save N%" on the yearly option: computed when the plan has its own yearly price, otherwise the standard 20%
-  const savePct = () => { const p = currentPlan(); return p.yearlyPrice != null ? Math.round((1 - p.yearlyPrice / (p.monthly * 12)) * 100) : 20; };
+  const savePct = () => { const p = currentPlan(); if (REG().savePct) return REG().savePct; return p.yearlyPrice != null ? Math.round((1 - p.yearlyPrice / (p.monthly * 12)) * 100) : 20; };
   const savedTag = () => {
     const c = calc();
     return isYearly() && c.saved > 0 ? `<span class="saved-tag">Saved ${money(c.saved)}</span>` : '';
