@@ -53,10 +53,13 @@
     shield: '<img src="assets/brand/secure-checkout.svg" alt="" width="20" height="20">',
     apple: '<img class="pay-logo pay-logo--apple" src="assets/brand/applepay-logo.svg" alt="Apple Pay">',
     paypal: '<img class="pay-logo pay-logo--paypal" src="assets/brand/paypal-logo.svg" alt="PayPal">',
+    gcash: '<img class="pay-logo pay-logo--gcash" src="assets/brand/gcash-logo.svg" alt="GCash" height="18">',
   };
   const BRANDS4 = ['amex', 'mastercard', 'maestro', 'banco'];
   const BRANDS5 = BRANDS4.concat('cb');
   const brandsFor = (m) => (REG().brands || {})[m] || [];
+  const cardBrands = () => (brandsFor('card').length ? brandsFor('card') : BRANDS5);  // single "credit or debit" form
+  const hasGcash = () => (REG().wallets || []).includes('gcash');
   const splitPay = () => !!REG().methods;   // Brazil / Mexico: separate credit / debit (and NuPay) instead of wallets
   const brandRow = (list) =>
     `<div class="brands" aria-hidden="true">${list.map((b) => `<img src="assets/brand/card-${b}.svg" alt="">`).join('')}</div>`;
@@ -131,7 +134,7 @@
   const cyc = () => (isYearly() && !instN() ? 'year' : 'month');
   const pre = () => (isInst() ? instN() + 'x ' : '');   // "12x " in front of an installment price
   // Price shown for one plan in a billing cycle: monthly price, yearly price, or one installment
-  const planCyclePrice = (plan, yearly) => (!yearly ? plan.monthly : instN() ? plan.installment : CP.yearly(plan.monthly));
+  const planCyclePrice = (plan, yearly) => (!yearly ? plan.monthly : instN() ? plan.installment : plan.yearlyPrice != null ? plan.yearlyPrice : CP.yearly(plan.monthly));
     function calc() {
     const plan = currentPlan();
     const addon = REG().addon && S.addon ? REG().addon : null;
@@ -147,6 +150,8 @@
   }
   // "12x R$34,90/month" or, with a monthly-only add-on, "12x R$34,90/month + TNT Sports R$59,90/month"
   const instLine = (c) => `${instN()}x ${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
+  // "Save N%" on the yearly option: computed when the plan has its own yearly price, otherwise the standard 20%
+  const savePct = () => { const p = currentPlan(); return p.yearlyPrice != null ? Math.round((1 - p.yearlyPrice / (p.monthly * 12)) * 100) : 20; };
   const savedTag = () => {
     const c = calc();
     return isYearly() && c.saved > 0 ? `<span class="saved-tag">Saved ${money(c.saved)}</span>` : '';
@@ -168,8 +173,8 @@
   };
   // lead: 'Pay' for payment screens, 'Continue' for the review screen
   const legalCore = (lead) => {
-    const l = lead === 'Continue' ? 'By continuing,' : 'By selecting “Pay Now,”';
-    const tail = instN() ? ' on a recurring basis unless you cancel before your next billing period.' : ' on a recurring basis until you cancel.';
+    const l = lead === 'Continue' ? 'By continuing,' : lead === 'GCash' ? 'By selecting “Pay Now (GCash),”' : 'By selecting “Pay Now,”';
+    const tail = instN() || REG().cancelBefore ? ' on a recurring basis unless you cancel before your next billing period.' : ' on a recurring basis until you cancel.';
     return `${l} you agree that your subscription will automatically renew ${renewal()}${tail}`;
   };
   const legalShort = () => legalCore('Pay');
@@ -179,7 +184,8 @@
     const c = calc();
     return `By selecting “Pay Now,” you agree that you are subscribing to a ${instN()}-month commitment. This plan will automatically renew every ${instN()} months at the then-current price (now ${money(c.yearlyTotal)}${REG().taxNote} payable in ${instN()} consecutive monthly payments, each ${money(c.planPrice)}/month${REG().taxNote}${c.addon ? `, plus ${c.addon.name} at ${money(c.addonPrice)}/month` : ''}) on a recurring basis until you cancel. To cancel, go to Settings &gt; Subscription. If you cancel before this plan renews, you’ll continue to be charged on a monthly basis and have access until your subscription expires at the end of your ${instN()}-month commitment. No refunds or credit for partial billing periods.`;
   };
-  const legalCard = () => (REG().commitLegal && isInst() ? commitLegal() : instN() ? legalLong() : legalShort());
+  const legalCard = () => (REG().commitLegal && isInst() ? commitLegal() : instN() || REG().cancelBefore ? legalLong() : legalShort());
+  const legalGcash = () => `${legalCore('GCash')} To cancel, go to Settings &gt; Subscription. If you cancel before a renewal, you’ll have access until the next billing period.`;
   const nupayLegal = (variant) => variant === 'page'
     ? `<span class="legal__small">If your NuPay credit or debit account is unavailable for this or any future subscription payments, CinePro may switch to the available account on file to process payment.</span> By selecting “Pay Now” you agree that your subscription will automatically renew ${renewal()} on a recurring basis until you cancel. To cancel, go to Settings &gt; Subscription.`
     : `<span class="legal__small">If you do not have sufficient funds in your selected account for this or future payments, NuPay will switch to your credit or debit account on file.</span><br><b>By selecting “Pay Now”, you accept our Terms of Use. You agree to immediate performance of the agreement and you hereby agree that there is no right of withdrawal once the agreement has been performed.</b>`;
@@ -384,10 +390,10 @@
     const price = planCyclePrice(p, yearly);
     const per = yearly && !instN() ? 'year' : 'month';
     return `<button type="button" class="plan-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="select-plan" data-id="${p.id}" data-label="plan: ${esc(p.name)}">
-      ${p.badge ? `<span class="badge-commerce">${esc(p.badge)}</span>` : ''}
+      ${p.badge && (!p.badgeTab || p.badgeTab === tab) ? `<span class="badge-commerce">${esc(p.badge)}</span>` : ''}
       <span class="plan-card__info" aria-hidden="true">${icon('info')}</span>
       <span class="plan-card__body">
-        ${p.kind === 'bundle' ? `<span class="bundle-logo"><img src="assets/brand/reel-plus.svg" alt="Reel+"> ${IMG.logo}</span>` : ''}
+        ${p.kind === 'bundle' ? `<span class="bundle-logo"><img src="assets/brand/${p.partner || 'reel-plus'}.svg" alt="${p.partner === 'viu' ? 'Viu' : 'Reel+'}"> ${IMG.logo}</span>` : ''}
         <span class="plan-card__name">${esc(p.name)}</span>
         <span class="plan-card__price">${inst ? instN() + 'x ' : ''}<b>${money(price)}</b> <span>/${per}</span></span>
         ${inst ? `<span class="plan-card__note">${instN()}-month commitment. Interest-free. Total annual price: ${money(p.yearlyTotal)}.</span>` : ''}
@@ -414,7 +420,7 @@
       </main>
       ${S.planId ? `<div class="sticky-bar">
         <div class="sticky-bar__inner">
-          <p class="fine">${r.plansNote} <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button></p>
+          <p class="fine">${(r.plansNotes && r.plansNotes[tab]) || r.plansNote} <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button></p>
           <button type="button" class="btn" data-action="plans-continue" data-label="Continue">Continue</button>
         </div></div>` : ''}
       ${footer()}
@@ -523,7 +529,7 @@
     const c = calc();
     const open = S.dueOpen;
     return `<section class="card card--due" aria-label="Billing">
-      <div class="due-save"><h2>Save 20%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
+      <div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
       <p class="due-save__note">${isInst() || instN() ? `Pay in ${instN()} interest-free monthly installments.` : 'By paying for 12 months upfront today.'}</p>
       <hr class="rule">
       ${opts.collapsible
@@ -584,6 +590,14 @@
   const payNupayBtn = '<button type="button" class="btn btn--block btn--nupay" data-action="pay-nupay" data-label="Pay Now (NuPay)"><span>Pay Now</span>' + nupayBtnLogo + '</button>';
   const payCardBtn = (m) => `<button type="button" class="btn btn--block" data-action="pay-card" data-method="${m}" data-label="Pay Now (${m} card)">Pay Now</button>`;
 
+  /* ---- Philippines: GCash wallet ---- */
+  const payGcashBtn = `<button type="button" class="btn btn--block btn--nupay" data-action="pay-gcash" data-label="Pay Now (GCash)"><span>Pay Now</span>${IMG.gcash}</button>`;
+  const gcashLead = 'Continue to GCash to setup your payment method. You will then be redirected back to Cinepro.';
+  const gcashBody = () => `<p class="acc__lead">${gcashLead}</p>
+    <p class="legal legal--pay">${legalGcash()}</p>${payGcashBtn}
+    <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
+  const gcashWalletBtn = `<button type="button" class="btn btn--gcash" data-action="wallet-express" data-method="gcash" data-label="GCash button">${IMG.gcash}</button>`;
+
   function brBody(id) {
     if (id === 'nupay') {
       return `${nupayIntro()}<div class="acc__form">${cpfField('nupay.cpf')}</div>
@@ -610,8 +624,8 @@
         <span><b>${label}</b><br><span class="bill-card__price">${id === 'yearly' && instN() ? instN() + 'x ' : ''}${money(price)} /${per}</span></span>
       </button>`;
     };
-    const card = `${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>
-      <p class="legal legal--pay">${legalShort()}</p>
+    const card = `${brandRow(cardBrands())}<div class="acc__form">${cardFields()}</div>
+      <p class="legal legal--pay">${legalCard()}</p>
       <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
       <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
     const plan = c.plan;
@@ -621,7 +635,7 @@
         ${titleBlock('Choose How to Pay', REG().payTitle)}
         <div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
           ${bill('monthly', 'Monthly', plan.monthly, 'month')}
-          ${bill('yearly', 'Yearly', planCyclePrice(plan, true), instN() ? 'month' : 'year', 'SAVE 20%')}
+          ${bill('yearly', 'Yearly', planCyclePrice(plan, true), instN() ? 'month' : 'year', 'SAVE ' + savePct() + '%')}
         </div>
         <section class="card card--summary" aria-label="Order summary">
           ${planRows(true)}
@@ -631,7 +645,10 @@
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
-        ${br ? brAccordions() : `<section class="card card--wallets" aria-label="Quick pay">
+        ${br ? brAccordions() : hasGcash() ? `<div class="acc-list">
+          ${accordion('gcash', 'GCash', 'badge-gcash', gcashBody())}
+          ${accordion('card', 'Credit or Debit Card', 'badge-card', card)}
+        </div>` : `<section class="card card--wallets" aria-label="Quick pay">
           <button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
           <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>
         </section>
@@ -661,8 +678,8 @@
           ${dueOpen ? `<div class="due-detail">${planRows(true)}</div>` : ''}
         </section>
         ${br ? brAccordions() : `<section class="card card--wallets" aria-label="Express checkout">
-          <button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
-          <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>
+          ${hasGcash() ? gcashWalletBtn : `<button type="button" class="btn btn--apple" data-action="wallet-express" data-method="apple" data-label="Apple Pay button">${IMG.apple}</button>
+          <button type="button" class="btn btn--paypal" data-action="wallet-express" data-method="paypal" data-label="PayPal button">${IMG.paypal}</button>`}
         </section>
         <div class="acc-list">
           <section class="acc${open ? ' is-open' : ''}">
@@ -670,8 +687,8 @@
               <span class="acc__title">Credit or Debit Card</span>
               <span class="acc__trail"><img src="assets/brand/badge-card.svg" alt="" width="35" height="20">${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span>
             </button>
-            ${open ? `<div class="acc__panel" id="acc-card">${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>
-              <p class="legal legal--pay">${legalShort()}</p>
+            ${open ? `<div class="acc__panel" id="acc-card">${brandRow(cardBrands())}<div class="acc__form">${cardFields()}</div>
+              <p class="legal legal--pay">${legalCard()}</p>
               <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
               <p class="encrypted">${icon('lock')} Your payment is encrypted.</p></div>` : ''}
           </section>
@@ -695,8 +712,8 @@
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="credit" data-label="Credit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit Card</button>
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="debit" data-label="Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Debit Card</button>
         </section>` : `<section class="card card--wallets" aria-label="Payment methods">
-          <button type="button" class="btn btn--apple" data-action="choose-method" data-method="apple" data-label="Apple Pay">${IMG.apple}</button>
-          <button type="button" class="btn btn--paypal" data-action="choose-method" data-method="paypal" data-label="PayPal">${IMG.paypal}</button>
+          ${hasGcash() ? `<button type="button" class="btn btn--gcash" data-action="choose-method" data-method="gcash" data-label="GCash">${IMG.gcash}</button>` : `<button type="button" class="btn btn--apple" data-action="choose-method" data-method="apple" data-label="Apple Pay">${IMG.apple}</button>
+          <button type="button" class="btn btn--paypal" data-action="choose-method" data-method="paypal" data-label="PayPal">${IMG.paypal}</button>`}
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="card" data-label="Credit or Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit or Debit Card</button>
         </section>`}
       </main>
@@ -725,8 +742,8 @@
   }
 
   SCREENS['pay-card'] = () => payPage('Credit or Debit Card',
-    `${brandRow(BRANDS5)}<div class="acc__form">${cardFields()}</div>`,
-    { legal: legalShort(), encrypted: true, button: '<button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>' });
+    `${brandRow(cardBrands())}<div class="acc__form">${cardFields()}</div>`,
+    { legal: legalCard(), encrypted: true, button: '<button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>' });
 
   SCREENS['pay-credit'] = () => payPage('Credit Card',
     `${brandRow(brandsFor('credit'))}<div class="acc__form">${cardFields()}</div>`,
@@ -739,6 +756,10 @@
   SCREENS['pay-nupay'] = () => payPage('NuPay',
     `${nupayIntro()}<div class="acc__form">${cpfField('nupay.cpf')}</div>`,
     { legal: nupayLegal('page'), button: payNupayBtn });
+
+  SCREENS['pay-gcash'] = () => payPage('GCash',
+    `<p class="acc__lead">${gcashLead}</p>`,
+    { legal: legalGcash(), button: payGcashBtn });
 
   SCREENS['pay-apple'] = () => payPage('Apple Pay',
     `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
@@ -1001,7 +1022,7 @@
     processThen(() => go('confirm'));
   }
 
-  const PAY_SCREENS = ['review', 'pay', 'method', 'pay-card', 'pay-apple', 'pay-paypal', 'pay-credit', 'pay-debit', 'pay-nupay'];
+  const PAY_SCREENS = ['review', 'pay', 'method', 'pay-card', 'pay-apple', 'pay-paypal', 'pay-credit', 'pay-debit', 'pay-nupay', 'pay-gcash'];
   function afterAddons() {
     if (S.returnTo) { const r = S.returnTo; S.returnTo = null; go(r); } else go('start');
   }
@@ -1069,6 +1090,7 @@
     'wallet-express'(el) {
       const m = el.dataset.method;
       R.log('method_choose', { detail: m });
+      if (m === 'gcash') { pay('gcash'); return; }
       S.sheet = m;
       S.pendingMethod = m;
       renderOverlay();
@@ -1079,7 +1101,7 @@
       const m = el.dataset.method;
       R.log('method_choose', { detail: m });
       S.errors = {};
-      go({ card: 'pay-card', apple: 'pay-apple', paypal: 'pay-paypal', nupay: 'pay-nupay', credit: 'pay-credit', debit: 'pay-debit' }[m]);
+      go({ card: 'pay-card', apple: 'pay-apple', paypal: 'pay-paypal', nupay: 'pay-nupay', credit: 'pay-credit', debit: 'pay-debit', gcash: 'pay-gcash' }[m]);
     },
     'go-back'() { S.errors = {}; go('method'); },
 
@@ -1089,6 +1111,7 @@
       pay(splitPay() && el && el.dataset.method ? el.dataset.method : 'card');
     },
 
+    'pay-gcash'() { pay('gcash'); },
     'nupay-kind'(el) { S.nupay.kind = el.dataset.value; draw(false); },
     'pay-nupay'() {
       if (!validate(['nupay.cpf'])) return;

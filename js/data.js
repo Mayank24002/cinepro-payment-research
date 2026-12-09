@@ -132,6 +132,7 @@ window.CP = window.CP || {};
     'pay-credit': 'Credit card',
     'pay-debit': 'Debit card',
     'pay-nupay': 'NuPay',
+    'pay-gcash': 'GCash',
     confirm: 'Confirmation',
     done: 'End of prototype',
   };
@@ -312,8 +313,86 @@ window.CP = window.CP || {};
       methods: ['credit', 'debit'],
       brands: { credit: ['amex', 'carnet', 'mastercard', 'visa'], debit: ['carnet', 'maestro', 'mastercard', 'visa'] },
     },
+    ph: {
+      id: 'ph',
+      name: 'Philippines',
+      available: true,
+      money: fmt('₱', false),
+      tabs: [
+        { id: 'bundles', label: 'Bundle' },
+        { id: 'monthly', label: 'Monthly' },
+        { id: 'yearly', label: 'Yearly', badge: 'Save up to 42%' },
+      ],
+      plansSubtitle: 'Start by selecting the plan that’s right for you.',
+      bundles: [
+        {
+          id: 'bundle-viu', kind: 'bundle', partner: 'viu',
+          name: 'Cinepro & Viu Bundle', short: 'Cinepro & Viu Bundle',
+          monthly: 349, badge: 'Save ₱89/month',
+          bullets: [
+            ['check', 'Cinepro Standard Plan and Viu Premium Plan'],
+            ['screen', 'Full HD video resolution on Cinepro'],
+            ['check', 'Stream Cinepro on 2 devices at once'],
+          ],
+        },
+      ],
+      plans: [
+        {
+          id: 'mobile', name: 'Mobile', short: 'Mobile', monthly: 149, yearlyPrice: 1040,
+          bullets: [
+            ['check', 'Stream on 1 mobile device at once'],
+            ['screen', 'Standard HD video resolution'],
+            ['check', 'Watch only on mobile phone and tablet'],
+            ['download', '15 downloads to watch on the go'],
+          ],
+        },
+        {
+          id: 'standard', name: 'Standard', short: 'Standard', monthly: 269, yearlyPrice: 1890,
+          bullets: [
+            ['check', 'Stream on 2 devices at once'],
+            ['screen', 'Full HD video resolution'],
+            ['check', 'Watch on more devices, including TVs'],
+            ['download', '30 downloads to watch on the go'],
+          ],
+        },
+        {
+          id: 'premium', name: 'Premium', short: 'Premium', monthly: 399, yearlyPrice: 2790,
+          badge: 'Recommended', badgeTab: 'yearly',
+          bullets: [
+            ['check', 'Stream on 4 devices at once'],
+            ['screen', '4K UHD and Dolby Atmos as available'],
+            ['check', 'Watch on more devices, including TVs'],
+            ['download', '100 downloads to watch on the go'],
+          ],
+        },
+      ],
+      defaultPlanIndex: 1,
+      defaultTab: 'monthly',
+      // NOTE: the Philippines add-on price was not in the design; this is a placeholder
+      addon: { id: 'extra-member', name: 'Extra Member', monthly: 199 },
+      installments: 0, // yearly is paid up front
+      homeOffers: false,
+      studentLink: false,
+      plansNote: 'Live content may contain ads. Download limits apply in certain content categories. See',
+      plansNotes: {
+        bundles: 'Savings based on regular monthly price of each service. Access content from each service separately. Content, features and device compatibility varies by service. Live content may contain ads. Download limits apply in certain content categories. See',
+        yearly: 'Savings based on yearly price paid upfront v. monthly price paid over 1 year. Live content may contain ads. Download limits apply in certain content categories. See',
+      },
+      taxNote: ', applicable taxes included',
+      cancelBefore: true, // legal text: "...unless you cancel before your next billing period"
+      payTitle: 'You can change your payment method any time.',
+      idField: 'none', // no ZIP / state
+      wallets: ['gcash'],
+      brands: { card: ['amex', 'jcb', 'mastercard', 'unionpay', 'visa'] },
+      flowScreens: {
+        a: ['home', 'plans', 'addons', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'addons', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'addons', 'start', 'create', 'method', 'pay-card', 'pay-gcash', 'confirm'],
+      },
+      payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b>. GCash is simulated: no login needed.',
+    },
   };
-  CP.REGION_ORDER = ['us', 'br', 'mx'];
+  CP.REGION_ORDER = ['us', 'br', 'mx', 'ph'];
 
   CP.RAILS = [
     { label: 'Live sports and news', items: ['Live Sports', 'Live News'] },

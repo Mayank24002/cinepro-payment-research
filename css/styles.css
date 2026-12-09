@@ -426,6 +426,8 @@ h1:focus { outline: none; }
 .radio img { display: block; }
 .due-row > span:first-child { white-space: nowrap; }
 .legal__small { font-size: 10.24px; line-height: 13.824px; }
+.btn--gcash { background: #ddd; color: #000; }
+.btn--gcash .pay-logo, .btn--nupay .pay-logo { height: 18px; width: auto; display: block; }
 .btn--nupay, .btn--nupay-pick { background: #ddd; color: #000; gap: 6px; }
 .btn--nupay-pick { width: 100%; }
 .nupay-logo { display: block; height: 20px; width: auto; }
