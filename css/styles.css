@@ -588,3 +588,20 @@ h1:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* UK: important-information block and the "See more" link under the plan grid */
+.info-block { display: flex; flex-direction: column; gap: 12px; font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.85); text-align: left; }
+.info-block p { margin: 0; }
+.info-block b { color: #fff; }
+.info-block__title { font-size: 12px; line-height: 16px; font-weight: 700; margin: 0; color: #fff; }
+.info-block .link-btn--inline { font-size: inherit; }
+.card--info { padding: 16px 20px; }
+.card--summary .info-block { margin-top: 12px; }
+.card--panel > .info-block { margin: 0 0 16px; padding: 4px 4px 0; }
+.more-plans { text-align: center; margin: 20px 0 0; }
+.more-plans .link-btn { font-size: 14px; font-weight: 700; }
+@media (min-width: 640px) {
+  .plan-grid--3 { grid-auto-rows: auto; }
+  .info-block, .info-block__title { font-size: 14px; line-height: 20px; }
+}
+.sticky-bar__inner .fine { max-height: 24vh; overflow-y: auto; }

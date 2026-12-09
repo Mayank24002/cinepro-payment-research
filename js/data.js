@@ -392,8 +392,65 @@ window.CP = window.CP || {};
       },
       payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b>. GCash is simulated: no login needed.',
     },
+    uk: {
+      id: 'uk',
+      name: 'UK',
+      fullName: 'the United Kingdom',
+      available: true,
+      money: fmt('£', false),
+      tabs: [
+        { id: 'monthly', label: 'Monthly' },
+        { id: 'yearly', label: 'Saver Plans', badge: 'Save up to 24%' },
+      ],
+      plansSubtitle: 'Stream must-see series, iconic movies, and unmissable live sports with select plans.',
+      bundles: [],
+      // monthly = regular monthly price; installment = Saver Plan price per month (12-month minimum term); `more` = only shown after "See More Monthly Plans"
+      plans: [
+        { id: 'basic', name: 'Basic With Ads', short: 'Basic With Ads', monthly: 4.99, more: true,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['check', 'Not all movies included']] },
+        { id: 'standard-ads', name: 'Standard With Ads', short: 'Standard With Ads', monthly: 5.99,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['download', '30 downloads (limits apply)']] },
+        { id: 'standard', name: 'Standard', short: 'Standard', monthly: 9.99,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['download', '30 downloads (limits apply)']] },
+        { id: 'premium', name: 'Premium', short: 'Premium', monthly: 14.99,
+          bullets: [['check', 'Stream on 4 devices at once'], ['screen', '4K UHD & Dolby Atmos as available'], ['download', '100 downloads (limits apply)']] },
+        { id: 'tnt', name: 'TNT Sports', short: 'TNT Sports', monthly: 30.99, installment: 25.99, yearlyTotal: 311.88,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['check', 'Sports only, live and on demand'], ['check', 'Football, rugby, tennis, and more']] },
+        { id: 'standard-ads-tnt', name: 'Standard With Ads & TNT Sports', short: 'Standard With Ads & TNT Sports', monthly: 36.98, installment: 27.99, yearlyTotal: 335.88,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['download', '30 downloads (limits apply)'], ['check', 'Football, rugby, tennis, and more']] },
+        { id: 'standard-tnt', name: 'Standard & TNT Sports', short: 'Standard & TNT Sports', monthly: 40.98, installment: 30.99, yearlyTotal: 371.88, more: true,
+          bullets: [['check', 'Stream on 2 devices at once'], ['screen', 'Full HD resolution'], ['download', '30 downloads (limits apply)'], ['check', 'Football, rugby, tennis, and more']] },
+        { id: 'premium-tnt', name: 'Premium & TNT Sports', short: 'Premium & TNT Sports', monthly: 45.98, installment: 34.99, yearlyTotal: 419.88, more: true,
+          bullets: [['check', 'Stream on 4 devices (only 2 for sports)'], ['screen', '4K UHD & Dolby Atmos as available'], ['download', '100 downloads (limits apply)'], ['check', 'Football, rugby, tennis, and more']] },
+      ],
+      defaultPlanIndex: 2,
+      defaultTab: 'monthly',
+      addon: null, // TNT Sports is sold as part of the plans, so there is no add-on step
+      installments: 12, // Saver Plans: 12-month minimum term, paid monthly
+      saverBadge: true, // "Save £5/month for 1 year" on each Saver plan
+      commitText: '12-month minimum term. After the minimum term ends, moves to the Monthly plan. *',
+      noInstPrefix: true, // show "£25.99 /month", not "12x £25.99 /month"
+      noBillingSwitch: true, // monthly vs Saver is chosen on the plan picker, not on the payment screens
+      infoBlock: true, // "Important information about your subscription" replaces the short legal text
+      homeOffers: false,
+      studentLink: false,
+      noNoteLink: true,
+      plansNote: 'Auto-renews monthly unless cancelled. 2026/27 sports season (where included). Cooling-off & refund rights lost if you request immediate access. Cancel in account settings; access retained until end of billing period. Channels, live content, replays and sports (where included) contain ads. All plans may contain sponsorship & Promotional Content (as described in our Terms of Use). Tech requirements.',
+      plansNotes: {
+        yearly: '12-month minimum term, then auto-renews as a rolling Monthly plan at the then-current price (*see details here, prices subject to change). 2026/27 sports season. Cancel at any time via account settings, effective at the end of the respective minimum term (if cancelled during the initial minimum term, all monthly instalments will remain payable). You lose your cooling-off right when you access content, if you ask for your subscription to start immediately. Channels, live content, replays and sports (where included in your plan) contain ads. All plans may contain sponsorship and Promotional Content (as described in our Terms of Use). For tech requirements, visit our Help Centre. Savings based on the 12-month saver plan price vs. the regular monthly or bundle plan price paid over 12 months.',
+      },
+      taxNote: '',
+      payTitle: 'You can change your payment method any time.',
+      idField: 'none', // no ZIP / state
+      flowScreens: {
+        a: ['home', 'plans', 'start', 'create', 'pay', 'confirm'],
+        b: ['home', 'plans', 'start', 'create', 'review', 'pay', 'confirm'],
+        c: ['home', 'plans', 'start', 'create', 'method', 'pay-card', 'pay-apple', 'pay-paypal', 'confirm'],
+      },
+      payTip: 'Enter any numbers, like <b>4242 4242 4242 4242</b>.',
+    },
   };
-  CP.REGION_ORDER = ['us', 'br', 'mx', 'ph'];
+  CP.REGION_ORDER = ['us', 'br', 'mx', 'ph', 'uk'];
 
   CP.RAILS = [
     { label: 'Live sports and news', items: ['Live Sports', 'Live News'] },

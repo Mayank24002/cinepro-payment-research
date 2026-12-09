@@ -87,6 +87,7 @@
       dueOpen: false,
       tip: null,
       errors: {},
+      moreMonthly: false, // UK: "See More Monthly Plans" expanded
       sheet: null, // null | 'apple' | 'paypal' | 'processing' | 'nupay'
       paypalEmail: '',
       pendingMethod: null,
@@ -132,7 +133,7 @@
   const instN = () => REG().installments;               // 12 in Brazil (yearly = monthly installments), 0 = yearly paid up front
   const isInst = () => isYearly() && instN() > 0;
   const cyc = () => (isYearly() && !instN() ? 'year' : 'month');
-  const pre = () => (isInst() ? instN() + 'x ' : '');   // "12x " in front of an installment price
+  const pre = () => (isInst() && !REG().noInstPrefix ? instN() + 'x ' : '');   // "12x " in front of an installment price
   // Price shown for one plan in a billing cycle: monthly price, yearly price, or one installment
   const planCyclePrice = (plan, yearly) => (!yearly ? plan.monthly : instN() ? plan.installment : plan.yearlyPrice != null ? plan.yearlyPrice : CP.yearly(plan.monthly));
     function calc() {
@@ -149,7 +150,7 @@
     return { plan, addon, planPrice, addonPrice, due, yearlyTotal, saved };
   }
   // "12x R$34,90/month" or, with a monthly-only add-on, "12x R$34,90/month + TNT Sports R$59,90/month"
-  const instLine = (c) => `${instN()}x ${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
+  const instLine = (c) => `${REG().noInstPrefix ? '' : instN() + 'x '}${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
   // "Save N%" on the yearly option: computed when the plan has its own yearly price, otherwise the standard 20%
   const savePct = () => { const p = currentPlan(); if (REG().savePct) return REG().savePct; return p.yearlyPrice != null ? Math.round((1 - p.yearlyPrice / (p.monthly * 12)) * 100) : 20; };
   const savedTag = () => {
@@ -158,7 +159,7 @@
   };
   const dueLabel = () => { const c = calc(); return c.plan.short + (c.addon ? ' + ' + c.addon.name : ''); };
   // "12-month commitment. Interest-free. Total annual price: R$418,80."
-  const commitNote = () => (isInst() ? `${instN()}-month commitment. Interest-free. Total annual price: ${money(calc().yearlyTotal)}.` : '');
+  const commitNote = () => (isInst() && REG().commitText ? REG().commitText : isInst() ? `${instN()}-month commitment. Interest-free. Total annual price: ${money(calc().yearlyTotal)}.` : '');
   const renewal = () => {
     const c = calc();
     const tax = REG().taxNote;
@@ -273,7 +274,7 @@
       ${stateSelect('card.state', 'State')}
     </div>`}`;
 
-  const walletFields = () => `
+  const walletFields = () => REG().idField === 'none' ? '' : `
     <div class="field-pair">
       ${field({ bind: 'wallet.zip', label: 'Billing ZIP code', autocomplete: 'postal-code', inputmode: 'numeric', fmt: 'zip', maxlength: 5, info: 'zip' })}
       ${stateSelect('wallet.state', 'State')}
@@ -372,7 +373,7 @@
             <button type="button" class="btn btn--sm btn--quiet" data-action="home-cta" data-tab="bundles" data-label="Get the Bundle">Get the Bundle</button>
           </section>` : ''}
         </div>
-        ${REG().homeOffers ? `<p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>` : `<p class="legal legal--home">Available in ${esc(REG().name)}. Must be 18+. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Cinepro is subject to the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. Cinepro ©2026 Home Box Office, Inc.</p>`}
+        ${REG().homeOffers ? `<p class="legal legal--home">U.S. only. Must be 18+. Available only for direct-billed purchases via Reel+, and Cinepro. Access content from each service separately. Content, feature and device compatibility vary by service. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Reel+, and Cinepro subject to their respective terms and conditions, see each of <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Reel+ Subscriber Agreement">Reel+ Subscriber Agreement</button>, and <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. ©2026 Reel+ and its related entities. Cinepro ©2026 Home Box Office, Inc.</p>` : `<p class="legal legal--home">Available in ${esc(REG().fullName || REG().name)}. Must be 18+. For details, including info on billing and cancellation, visit the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Help Center">Cinepro Help Center</button>. Use of Cinepro is subject to the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Cinepro Terms of Use">Cinepro Terms of Use</button>. Cinepro ©2026 Home Box Office, Inc.</p>`}
         ${REG().homeOffers ? `<p class="legal legal--home">By signing up for this bundle, Cinepro will share your email address &amp; subscription details with Reel+ for eligibility, marketing, and other purposes. For more info about your choices, see the <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Privacy Center">Privacy Center</button></p>` : ''}
         <section class="rails" aria-label="Featured">
           <h2 class="rails__lead">Iconic series, hit movies, fresh originals, family favorites, breaking news, and live sports and news.</h2>
@@ -388,15 +389,17 @@
     const yearly = tab === 'yearly';
     const inst = yearly && instN() > 0;
     const price = planCyclePrice(p, yearly);
+    const saver = REG().saverBadge && inst && p.installment != null ? 'Save ' + money(round2(p.monthly - p.installment)).replace('.00', '') + '/month for 1 year' : null;
+    const badge = saver || (p.badge && (!p.badgeTab || p.badgeTab === tab) ? p.badge : null);
     const per = yearly && !instN() ? 'year' : 'month';
     return `<button type="button" class="plan-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="select-plan" data-id="${p.id}" data-label="plan: ${esc(p.name)}">
-      ${p.badge && (!p.badgeTab || p.badgeTab === tab) ? `<span class="badge-commerce">${esc(p.badge)}</span>` : ''}
+      ${badge ? `<span class="badge-commerce">${esc(badge)}</span>` : ''}
       <span class="plan-card__info" aria-hidden="true">${icon('info')}</span>
       <span class="plan-card__body">
         ${p.kind === 'bundle' ? `<span class="bundle-logo"><img src="assets/brand/${p.partner || 'reel-plus'}.svg" alt="${p.partner === 'viu' ? 'Viu' : 'Reel+'}"> ${IMG.logo}</span>` : ''}
         <span class="plan-card__name">${esc(p.name)}</span>
-        <span class="plan-card__price">${inst ? instN() + 'x ' : ''}<b>${money(price)}</b> <span>/${per}</span></span>
-        ${inst ? `<span class="plan-card__note">${instN()}-month commitment. Interest-free. Total annual price: ${money(p.yearlyTotal)}.</span>` : ''}
+        <span class="plan-card__price">${inst && !REG().noInstPrefix ? instN() + 'x ' : ''}<b>${money(price)}</b> <span>/${per}</span></span>
+        ${inst ? `<span class="plan-card__note">${REG().commitText || `${instN()}-month commitment. Interest-free. Total annual price: ${money(p.yearlyTotal)}.`}</span>` : ''}
         <span class="plan-card__bullets">${p.bullets.map(([ic, t]) => `<span class="bullet">${icon(ic)}<span>${esc(t)}</span></span>`).join('')}</span>
         ${p.thumbs ? `<span class="thumbs" aria-hidden="true"><i></i><i></i><i></i><i></i></span>` : ''}
       </span>
@@ -406,7 +409,11 @@
   SCREENS.plans = () => {
     const r = REG();
     const tab = r.tabs.some((t) => t.id === S.planTab) ? S.planTab : r.defaultTab;
-    const list = tab === 'bundles' ? r.bundles : r.plans;
+    let list = tab === 'bundles' ? r.bundles : r.plans;
+    // UK: the Saver tab only lists plans that have a Saver price; the Monthly tab hides some plans until "See More"
+    if (tab === 'yearly' && instN() > 0) list = list.filter((p) => p.installment != null);
+    const hasMore = tab === 'monthly' && list.some((p) => p.more);
+    if (hasMore && !S.moreMonthly) list = list.filter((p) => !p.more);
     const tabBtn = (t) => `<button type="button" role="tab" class="tab${tab === t.id ? ' is-active' : ''}" aria-selected="${tab === t.id}" data-action="plan-tab" data-tab="${t.id}" data-label="tab: ${esc(t.label)}">${esc(t.label)}${t.badge ? `<span class="badge-mini">${esc(t.badge)}</span>` : ''}</button>`;
     return `<div class="page page--plans">
       ${header()}
@@ -415,12 +422,14 @@
         <div class="tabs" role="tablist" aria-label="Billing options">
           ${r.tabs.map(tabBtn).join('')}
         </div>
-        <div class="plan-grid plan-grid--${list.length}" role="radiogroup" aria-label="Plans">${list.map((p) => planCard(p, tab)).join('')}</div>
+        <div class="plan-grid plan-grid--${list.length > 2 ? 3 : list.length}" role="radiogroup" aria-label="Plans">${list.map((p) => planCard(p, tab)).join('')}</div>
+        ${hasMore ? `<p class="more-plans"><button type="button" class="link-btn" data-action="toggle-more" data-label="${S.moreMonthly ? 'See Fewer Plans' : 'See More Monthly Plans'}">${S.moreMonthly ? 'See Fewer Plans' : 'See More Monthly Plans'}</button></p>` : ''}
+        ${tab === 'yearly' && r.noNoteLink ? `<p class="more-plans"><button type="button" class="link-btn" data-action="see-monthly" data-label="See More Monthly Plans">See More Monthly Plans</button></p>` : ''}
         ${r.studentLink ? `<p class="student">Student? <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Student discount">Get the Cinepro Student Discount</button></p>` : ''}
       </main>
       ${S.planId ? `<div class="sticky-bar">
         <div class="sticky-bar__inner">
-          <p class="fine">${(r.plansNotes && r.plansNotes[tab]) || r.plansNote} <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button></p>
+          <p class="fine">${(r.plansNotes && r.plansNotes[tab]) || r.plansNote}${r.noNoteLink ? '' : ` <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="cinepro.com/information">cinepro.com/information</button>`}</p>
           <button type="button" class="btn" data-action="plans-continue" data-label="Continue">Continue</button>
         </div></div>` : ''}
       ${footer()}
@@ -523,15 +532,36 @@
       ${footer()}
     </div>`;
 
+  /* ---- UK: "Important information about your subscription" (replaces the short legal text) ---- */
+  const legalP = (html) => (REG().infoBlock ? '' : `<p class="legal legal--pay">${html}</p>`);
+  function infoBlock(o) {
+    const c = calc();
+    const saver = isInst();
+    const base = money(c.due);
+    const minAmt = saver ? `${money(round2(c.due * instN()))} (${instN()} monthly payments of ${base})` : base;
+    const renew = saver
+      ? `<b>${instN()}-month minimum term:</b> Your subscription has a ${instN()}-month minimum term, paid in monthly instalments. After the minimum term ends it moves to the rolling Monthly plan at the then-current price and auto-renews monthly unless you cancel. If you cancel during the minimum term, all monthly instalments remain payable. The minimum amount you will pay is ${minAmt}.`
+      : `<b>Auto-renews monthly:</b> Your subscription automatically renews each month unless you cancel before renewal. You will continue to be charged until cancellation. Cancel at any time before your next billing date via your account settings to avoid further charges. The minimum amount you will pay is ${minAmt}.`;
+    return `<div class="info-block">
+      ${o.heading ? '<h2 class="info-block__title">Important information about your subscription</h2>' : ''}
+      ${o.billed ? `<p>You will be billed ${base}/month${saver ? ` for a ${instN()}-month minimum term` : ''}.</p>` : ''}
+      <p>${renew}</p>
+      <p><b>How to cancel:</b> Go to Settings &gt; Subscription. The minimum amount you will pay is ${minAmt}.</p>
+      <p><b>Prices subject to change:</b> We may change the price in accordance with our Terms of Use (due to costs relating to improving our platform; significant changes relating to production, licensing or acquisition costs; costs resulting from events outside of our control; costs associated with legal or regulatory compliance or compliance with a court order; and costs relating to changing market conditions). We will give at least 30 days’ notice before any price change.</p>
+      <p><b>You will receive a reminder:</b> 25-30 days before the relevant subscription renewal. If you subscribe through an app store, the timing of your reminder may vary depending on your app store provider.</p>
+      <p>By selecting the payment button below and completing your transaction, you (i) request immediate access to your subscription; and acknowledge that you will lose your initial cooling-off right; and (ii) agree to the Terms of Use. Further details on your cooling-off rights and subscription can be found in your full pre-contract information at <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Pre-contract information">cinepro.com/pre-contract-information</button>.</p>
+    </div>`;
+  }
+
   /* ---- Flow B: review ---- */
   function yearlyCard(opts) {
     // "Save 20% / Pay yearly" toggle + Due Today. opts.collapsible shows the chevron + plan label.
     const c = calc();
     const open = S.dueOpen;
     return `<section class="card card--due" aria-label="Billing">
-      <div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
+      ${REG().noBillingSwitch ? '' : `<div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
       <p class="due-save__note">${isInst() || instN() ? `Pay in ${instN()} interest-free monthly installments.` : 'By paying for 12 months upfront today.'}</p>
-      <hr class="rule">
+      <hr class="rule">`}
       ${opts.collapsible
         ? `<button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${open}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span></button>
            <p class="due-sub">${esc(dueLabel())}</p>
@@ -550,13 +580,13 @@
         ${titleBlock('Confirm Your Purchase', 'Review your subscription and billing details.')}
         <section class="card card--summary" aria-label="Order summary">
           ${planRows(true)}
-          <p class="fine fine--strong"><b>Cancel any time before a renewal.</b><br>You will have access until your next billing period.</p>
+          ${REG().infoBlock ? infoBlock({}) : `<p class="fine fine--strong"><b>Cancel any time before a renewal.</b><br>You will have access until your next billing period.</p>`}
         </section>
         ${yearlyCard({ collapsible: false })}
       </main>
       <div class="sticky-bar sticky-bar--solid">
         <div class="sticky-bar__inner">
-          <p class="fine">${legalCore('Continue')}</p>
+          ${REG().infoBlock ? '' : `<p class="fine">${legalCore('Continue')}</p>`}
           <button type="button" class="btn" data-action="review-continue" data-label="Continue to Payment">Continue to Payment</button>
         </div>
       </div>
@@ -625,7 +655,7 @@
       </button>`;
     };
     const card = `${brandRow(cardBrands())}<div class="acc__form">${cardFields()}</div>
-      <p class="legal legal--pay">${legalCard()}</p>
+      ${legalP(legalCard())}
       <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
       <p class="encrypted">${icon('lock')} Your payment is encrypted.</p>`;
     const plan = c.plan;
@@ -633,10 +663,10 @@
       ${header()}
       <main class="main">
         ${titleBlock('Choose How to Pay', REG().payTitle)}
-        <div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
+        ${REG().noBillingSwitch ? '' : `<div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
           ${bill('monthly', 'Monthly', plan.monthly, 'month')}
           ${bill('yearly', 'Yearly', planCyclePrice(plan, true), instN() ? 'month' : 'year', 'SAVE ' + savePct() + '%')}
-        </div>
+        </div>`}
         <section class="card card--summary" aria-label="Order summary">
           ${planRows(true)}
           <hr class="rule">
@@ -644,6 +674,7 @@
           <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
+        ${REG().infoBlock ? `<section class="card card--info" aria-label="Important information">${infoBlock({ heading: true, billed: true })}</section>` : ''}
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
         ${br ? brAccordions() : hasGcash() ? `<div class="acc-list">
           ${accordion('gcash', 'GCash', 'badge-gcash', gcashBody())}
@@ -688,7 +719,7 @@
               <span class="acc__trail"><img src="assets/brand/badge-card.svg" alt="" width="35" height="20">${icon('chevron', 'ic--chev' + (open ? ' is-open' : ''))}</span>
             </button>
             ${open ? `<div class="acc__panel" id="acc-card">${brandRow(cardBrands())}<div class="acc__form">${cardFields()}</div>
-              <p class="legal legal--pay">${legalCard()}</p>
+              ${legalP(legalCard())}
               <button type="button" class="btn btn--block" data-action="pay-card" data-label="Pay Now (card)">Pay Now</button>
               <p class="encrypted">${icon('lock')} Your payment is encrypted.</p></div>` : ''}
           </section>
@@ -727,9 +758,10 @@
       <main class="main">
         <h1 class="title title--solo" tabindex="-1">${title}</h1>
         <section class="card card--panel">
+          ${REG().infoBlock ? infoBlock({ heading: true, billed: true }) : ''}
           ${inner}
           ${yearlyCard({ collapsible: true })}
-          <p class="legal legal--pay">${opts.legal}</p>
+          ${legalP(opts.legal)}
           <div class="btn-row">
             ${opts.button}
             <button type="button" class="btn btn--quiet btn--block" data-action="go-back" data-label="Go Back">Go Back</button>
@@ -1053,6 +1085,8 @@
       S.planId = null;
       go('plans');
     },
+    'toggle-more'() { S.moreMonthly = !S.moreMonthly; R.log('plans_more', { detail: S.moreMonthly ? 'expanded' : 'collapsed' }); draw(false); },
+    'see-monthly'() { S.planTab = 'monthly'; S.planId = null; S.moreMonthly = true; draw(false); },
     'plan-tab'(el) { S.planTab = el.dataset.tab; S.planId = null; draw(false); },
     'select-plan'(el) {
       S.planId = el.dataset.id;
@@ -1122,7 +1156,7 @@
       setTimeout(() => { if (S.sheet === 'nupay') { S.sheet = null; renderOverlay(); go('confirm'); } }, 3500);
     },
     'pay-wallet'(el) {
-      if (!validate(['wallet.zip', 'wallet.state'])) return;
+      if (!validate(REG().idField === 'none' ? [] : ['wallet.zip', 'wallet.state'])) return;
       const m = el.dataset.method;
       S.sheet = m;
       S.pendingMethod = m;
