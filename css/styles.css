@@ -450,7 +450,8 @@ h1:focus { outline: none; }
   .fine, .legal, .footer__link, .footer__copy { font-size: 12px; line-height: 1.4; }
   .sum-row--total, .sum-row--total b { font-size: 18px; }
   .plan-grid { max-width: 100%; }
-  .plan-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .plan-grid--3, .plan-grid--1 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .plan-grid--1 > :first-child { grid-column: 2; }
   .plan-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 760px; }
   .tabs { max-width: 420px; }
   .tab { font-size: 14px; min-height: 40px; }
@@ -474,7 +475,7 @@ h1:focus { outline: none; }
 }
 
 @media (min-width: 640px) and (max-width: 899px) {
-  .plan-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plan-grid--3, .plan-grid--1 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .plan-card { padding: 32px 16px 20px; }
   .plan-card__name { font-size: 18px; }
 }
@@ -509,7 +510,7 @@ h1:focus { outline: none; }
 
   /* Plan picker */
   .main--wide { padding-bottom: 8px; }
-  .plan-grid--3 { gap: 32px; max-width: none; }
+  .plan-grid--3, .plan-grid--1 { gap: 32px; max-width: none; }
   .plan-grid--2 { gap: 32px; max-width: 1040px; }
   .plan-card { padding: 40px 32px 32px; }
   .plan-card__body { gap: 16px; }
