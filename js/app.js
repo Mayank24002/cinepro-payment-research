@@ -151,6 +151,14 @@
   }
   // "12x R$34,90/month" or, with a monthly-only add-on, "12x R$34,90/month + TNT Sports R$59,90/month"
   const instLine = (c) => `${REG().noInstPrefix ? '' : instN() + 'x '}${money(c.planPrice)}/month${c.addon ? ` + ${c.addon.name} ${money(c.addonPrice)}/month` : ''}`;
+  // Full price for a year on the current plan (what the "pay yearly" switch offers): total annual price, or the up-front yearly price, plus a yearly add-on
+  const yearlyAmount = () => {
+    const c = calc();
+    const plan = c.plan;
+    const addon = REG().addon && S.addon ? REG().addon : null;
+    const base = instN() ? plan.yearlyTotal : planCyclePrice(plan, true);
+    return round2(base + (addon && !addon.monthlyOnly ? CP.yearly(addon.monthly) : 0));
+  };
   // "Save N%" on the yearly option: computed when the plan has its own yearly price, otherwise the standard 20%
   const savePct = () => { const p = currentPlan(); if (REG().savePct) return REG().savePct; return p.yearlyPrice != null ? Math.round((1 - p.yearlyPrice / (p.monthly * 12)) * 100) : 20; };
   const savedTag = () => {
@@ -559,7 +567,7 @@
     const c = calc();
     const open = S.dueOpen;
     return `<section class="card card--due" aria-label="Billing">
-      ${REG().noBillingSwitch ? '' : `<div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">Pay yearly</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
+      ${REG().noBillingSwitch ? '' : `<div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">${money(yearlyAmount())}/year</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
       <p class="due-save__note">${isInst() || instN() ? `Pay in ${instN()} interest-free monthly installments.` : 'By paying for 12 months upfront today.'}</p>
       <hr class="rule">`}
       ${opts.collapsible
