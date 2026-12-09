@@ -605,3 +605,13 @@ h1:focus { outline: none; }
   .info-block, .info-block__title { font-size: 14px; line-height: 20px; }
 }
 .sticky-bar__inner .fine { max-height: 24vh; overflow-y: auto; }
+
+/* UK: one row of plan cards that scrolls sideways on tablet and desktop (the next card peeks in) */
+@media (min-width: 640px) {
+  .plan-grid--scroll { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 4px 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
+  .plan-grid--scroll > .plan-card { flex: 0 0 calc((100% - 40px) / 2 - 36px); scroll-snap-align: start; }
+}
+@media (min-width: 900px) {
+  .plan-grid--scroll { gap: 24px; }
+  .plan-grid--scroll > .plan-card { flex: 0 0 calc((100% - 48px) / 3 - 28px); }
+}

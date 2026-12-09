@@ -422,7 +422,7 @@
         <div class="tabs" role="tablist" aria-label="Billing options">
           ${r.tabs.map(tabBtn).join('')}
         </div>
-        <div class="plan-grid plan-grid--${list.length > 2 ? 3 : list.length}" role="radiogroup" aria-label="Plans">${list.map((p) => planCard(p, tab)).join('')}</div>
+        <div class="plan-grid plan-grid--${list.length > 2 ? 3 : list.length}${r.hscroll ? ' plan-grid--scroll' : ''}" role="radiogroup" aria-label="Plans">${list.map((p) => planCard(p, tab)).join('')}</div>
         ${hasMore ? `<p class="more-plans"><button type="button" class="link-btn" data-action="toggle-more" data-label="${S.moreMonthly ? 'See Fewer Plans' : 'See More Monthly Plans'}">${S.moreMonthly ? 'See Fewer Plans' : 'See More Monthly Plans'}</button></p>` : ''}
         ${tab === 'yearly' && r.noNoteLink ? `<p class="more-plans"><button type="button" class="link-btn" data-action="see-monthly" data-label="See More Monthly Plans">See More Monthly Plans</button></p>` : ''}
         ${r.studentLink ? `<p class="student">Student? <button type="button" class="link-btn link-btn--inline" data-action="noop" data-label="Student discount">Get the Cinepro Student Discount</button></p>` : ''}

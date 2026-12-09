@@ -429,6 +429,7 @@ window.CP = window.CP || {};
       installments: 12, // Saver Plans: 12-month minimum term, paid monthly
       saverBadge: true, // "Save £5/month for 1 year" on each Saver plan
       commitText: '12-month minimum term. After the minimum term ends, moves to the Monthly plan. *',
+      hscroll: true, // plan cards sit in one row that scrolls sideways (like the HBO Max site)
       noInstPrefix: true, // show "£25.99 /month", not "12x £25.99 /month"
       noBillingSwitch: true, // monthly vs Saver is chosen on the plan picker, not on the payment screens
       infoBlock: true, // "Important information about your subscription" replaces the short legal text
