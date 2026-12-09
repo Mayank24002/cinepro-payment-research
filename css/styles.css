@@ -541,7 +541,7 @@ h1:focus { outline: none; }
   /* Checkout */
   .bill-grid { gap: 24px; }
   .card--wallets { grid-template-columns: 1fr 1fr; padding: 20px; gap: 16px; }
-  .card--wallets .btn--card { grid-column: 1 / -1; }
+  .card--wallets .btn--card, .card--wallets .btn--gcash { grid-column: 1 / -1; }
   .card--due, .card--panel, .card--summary { padding: 24px; }
   .due-save { gap: 24px; }
   .acc__head { min-height: 64px; padding: 14px 24px; }
