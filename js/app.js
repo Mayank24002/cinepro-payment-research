@@ -569,7 +569,7 @@
            ${open ? `<div class="due-detail">${planRows(true)}<hr class="rule"><div class="sum-row sum-row--total"><span>Total</span><b>${money(c.due)}</b></div></div>` : ''}`
         : `<div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
            ${isInst() ? `<p class="fine">${instLine(c)} · ${commitNote()}</p>` : ''}
-           <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>`}
+           ${REG().addon ? '<p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>' : ''}`}
     </section>`;
   }
 
@@ -671,7 +671,7 @@
           ${planRows(true)}
           <hr class="rule">
           <div class="due-row"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)}</span></div>
-          <p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>
+          ${REG().addon ? '<p class="fine">Plans and add-ons may be billed separately and have different billing dates.</p>' : ''}
           <p class="fine fine--strong"><b>Cancel any time before a renewal.</b> You will have access until your next billing period.</p>
         </section>
         ${REG().infoBlock ? `<section class="card card--info" aria-label="Important information">${infoBlock({ heading: true, billed: true })}</section>` : ''}
