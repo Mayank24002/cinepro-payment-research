@@ -6,7 +6,7 @@
    then paste the hash into HASH below.  Set HASH = '' to turn the gate off. */
 (function () {
   'use strict';
-  var HASH = '1b13765578cd2070707102a047317c0bc2ae4d3a7af2e271268c68d550a0c046';
+  var HASH = '23653403e18fc80fc55283b2452190753d0ed8c35bf2b6340af3024fcbe66b93';
   var KEY = 'cp_gate_v1';
   var SCRIPTS = ['js/data.js', 'js/research.js', 'js/app.js'];
 
