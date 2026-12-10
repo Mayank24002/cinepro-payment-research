@@ -542,6 +542,8 @@ h1:focus { outline: none; }
   .bill-grid { gap: 24px; }
   .card--wallets { grid-template-columns: 1fr 1fr; padding: 20px; gap: 16px; }
   .card--wallets .btn--card, .card--wallets .btn--gcash { grid-column: 1 / -1; }
+  .card--methods .btn--nupay-pick { grid-column: 1 / -1; }
+  .card--methods .btn--card { grid-column: auto; }  /* Credit and Debit side by side under a full-width NuPay */
   .card--due, .card--panel, .card--summary { padding: 24px; }
   .due-save { gap: 24px; }
   .acc__head { min-height: 64px; padding: 14px 24px; }

@@ -746,7 +746,7 @@
       <main class="main">
         ${titleBlock('Choose How to Pay', REG().payTitle)}
         <p class="secure">Secure Checkout ${IMG.shield}</p>
-        ${br ? `<section class="card card--wallets" aria-label="Payment methods">
+        ${br ? `<section class="card card--wallets card--methods" aria-label="Payment methods">
           ${REG().methods.includes('nupay') ? `<button type="button" class="btn btn--nupay-pick" data-action="choose-method" data-method="nupay" data-label="NuPay"><span>NuPay</span>${nupayBtnLogo}</button>` : ''}
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="credit" data-label="Credit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Credit Card</button>
           <button type="button" class="btn btn--quiet btn--card" data-action="choose-method" data-method="debit" data-label="Debit Card"><img src="assets/brand/badge-card.svg" alt="" width="28" height="16"> Debit Card</button>
