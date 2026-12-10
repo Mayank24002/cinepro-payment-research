@@ -802,11 +802,11 @@
     { legal: legalGcash(), button: payGcashBtn });
 
   SCREENS['pay-apple'] = () => payPage('Apple Pay',
-    `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
+    `<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
     { legal: legalLong(), button: '<button type="button" class="btn btn--block" data-action="pay-wallet" data-method="apple" data-label="Pay Now (Apple Pay)">Pay Now</button>' });
 
   SCREENS['pay-paypal'] = () => payPage('PayPal',
-    `${brandRow(BRANDS4)}<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
+    `<p class="acc__lead">After your purchase is confirmed, you will be redirected back to Cinepro.</p><div class="acc__form">${walletFields()}</div>`,
     { legal: legalLong(), button: '<button type="button" class="btn btn--block" data-action="pay-wallet" data-method="paypal" data-label="Pay Now (PayPal)">Pay Now</button>' });
 
   /* ---- confirmation ---- */
