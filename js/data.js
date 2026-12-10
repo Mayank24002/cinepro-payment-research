@@ -248,7 +248,8 @@ window.CP = window.CP || {};
     mx: {
       id: 'mx',
       name: 'Mexico',
-      available: true,
+      hidden: true, // flow is kept but not offered: removed from the picker and ?region=mx links. Remove this line (and set available: true) to bring it back.
+      available: false,
       money: fmt('$', false),
       tabs: [
         { id: 'yearly', label: 'Yearly Installments', badge: 'Save 20%' },
