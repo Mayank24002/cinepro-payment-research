@@ -129,6 +129,9 @@
   const round2 = (n) => Math.round(n * 100) / 100;
   function allPlans() { return REG().bundles.concat(REG().plans); }
   function currentPlan() { return allPlans().find((p) => p.id === S.planId) || REG().plans[REG().defaultPlanIndex]; }
+  // Annual upsell (toggle on review/payment cards, Monthly/Yearly radios on the pay page).
+  // Brazil: only for people who picked a monthly plan; someone who already chose Annual installments is not upsold.
+  const upsellOn = () => !REG().noBillingSwitch && !(REG().upsellMonthlyOnly && S.planTab === 'yearly');
   const isYearly = () => S.billing === 'yearly';
   const instN = () => REG().installments;               // 12 in Brazil (yearly = monthly installments), 0 = yearly paid up front
   const isInst = () => isYearly() && instN() > 0;
@@ -567,7 +570,7 @@
     const c = calc();
     const open = S.dueOpen;
     return `<section class="card card--due" aria-label="Billing">
-      ${REG().noBillingSwitch ? '' : `<div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">${money(yearlyAmount())}/year</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
+      ${!upsellOn() ? '' : `<div class="due-save"><h2>Save ${savePct()}%</h2><span class="due-save__toggle"><label for="sw-yearly">${money(yearlyAmount())}/year</label>${switchEl('sw-yearly', 'Pay yearly', isYearly(), 'toggle-yearly')}</span></div>
       <p class="due-save__note">${isInst() || instN() ? `Pay in ${instN()} interest-free monthly installments.` : 'By paying for 12 months upfront today.'}</p>
       <hr class="rule">`}
       ${opts.collapsible
@@ -671,7 +674,7 @@
       ${header()}
       <main class="main">
         ${titleBlock('Choose How to Pay', REG().payTitle)}
-        ${REG().noBillingSwitch ? '' : `<div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
+        ${!upsellOn() ? '' : `<div class="bill-grid" role="radiogroup" aria-label="Billing cycle">
           ${bill('monthly', 'Monthly', plan.monthly, 'month')}
           ${bill('yearly', 'Yearly', planCyclePrice(plan, true), instN() ? 'month' : 'year', 'SAVE ' + savePct() + '%')}
         </div>`}

@@ -183,6 +183,7 @@ window.CP = window.CP || {};
       id: 'br',
       name: 'Brazil',
       available: true,
+      upsellMonthlyOnly: true, // annual upsell (toggle / radios) only for monthly-plan buyers, not for those who already picked Annual installments
       money: fmt('R$', true),
       tabs: [
         { id: 'yearly', label: 'Yearly Installments', badge: 'Save 20%' },
