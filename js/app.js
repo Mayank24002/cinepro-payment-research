@@ -714,7 +714,7 @@
         ${titleBlock('Choose How to Pay', REG().payTitle)}
         <p class="secure secure--left">Secure Checkout ${IMG.shield}</p>
         <section class="card card--due card--due-compact" aria-label="Order summary">
-          <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${savedTag()}${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
+          <button type="button" class="due-row due-row--btn" data-action="toggle-due" aria-expanded="${dueOpen}" data-label="Due Today details" data-key="due"><span>Due Today</span><span class="due-row__amt">${money(c.due)} ${icon('chevron', 'ic--chev' + (dueOpen ? ' is-open' : ''))}</span></button>
           <p class="due-sub">${esc(dueLabel())}</p>
           ${isInst() && !dueOpen ? `<p class="due-sub">${instLine(c)} · Total annual price: ${money(c.yearlyTotal)}</p>` : ''}
           ${dueOpen ? `<div class="due-detail">${planRows(true)}</div>` : ''}
